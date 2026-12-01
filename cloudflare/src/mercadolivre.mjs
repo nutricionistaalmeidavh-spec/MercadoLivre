@@ -104,13 +104,23 @@ function findOtherCap(value) {
   return null;
 }
 
+export function summarizePolicyFailure(response) {
+  if (!response) return null;
+  const data = response.data || {};
+  return {
+    status: Number(response.status || 0),
+    error: String(data.error || data.message || "").slice(0, 200) || null,
+    cause: Array.isArray(data.cause) ? data.cause.slice(0, 3) : (data.cause ? [data.cause] : null)
+  };
+}
+
 export function evaluateMessagePolicy({ guide, caps, text }) {
-  if (!guide?.ok) return { allowed: false, reason: "ACTION_GUIDE_UNAVAILABLE" };
-  if (!caps?.ok) return { allowed: false, reason: "CAPS_UNAVAILABLE" };
+  if (!guide?.ok) return { allowed: false, reason: "ACTION_GUIDE_UNAVAILABLE", details: summarizePolicyFailure(guide) };
+  if (!caps?.ok) return { allowed: false, reason: "CAPS_UNAVAILABLE", details: summarizePolicyFailure(caps) };
   const option = findOtherOption(guide.data);
-  if (!option) return { allowed: false, reason: "OTHER_NOT_AVAILABLE" };
+  if (!option) return { allowed: false, reason: "OTHER_NOT_AVAILABLE", details: { status: Number(guide.status || 0), error: null, cause: null } };
   const cap = findOtherCap(caps.data);
-  if (cap == null || cap < 1) return { allowed: false, reason: "NO_OTHER_MESSAGE_CAP" };
+  if (cap == null || cap < 1) return { allowed: false, reason: "NO_OTHER_MESSAGE_CAP", details: { status: Number(caps.status || 0), error: null, cause: null } };
   const normalized = String(text || "").trim();
   const charLimit = Number(option.char_limit || guide.data?.char_limit || 350);
   if (!normalized) return { allowed: false, reason: "EMPTY_MESSAGE" };
