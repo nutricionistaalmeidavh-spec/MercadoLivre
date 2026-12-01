@@ -216,14 +216,14 @@ export async function processOrderEvent(env, payload) {
   const policy = await fetchMessagePolicy(env, conversationId, sellerId, configured.text);
   if (!policy.allowed) {
     await setRun(env, { idempotencyKey: key, sellerId, orderId, state: "SKIPPED", reason: policy.reason });
-    await auditSkipped(env, sellerId, orderId, policy.reason, { item_ids: order.itemIds });
+    await auditSkipped(env, sellerId, orderId, policy.reason, { item_ids: order.itemIds, pack_id: conversationId, policy_details: policy.details || null });
     if ([ALERT_REASON.guideUnavailable, ALERT_REASON.capsUnavailable, ALERT_REASON.noCap].includes(policy.reason)) {
       const titles = {
         [ALERT_REASON.guideUnavailable]: "Action guide indisponível",
         [ALERT_REASON.capsUnavailable]: "Limites de mensagens indisponíveis",
         [ALERT_REASON.noCap]: "Limite de mensagem pós-venda esgotado"
       };
-      await raisePostSaleAlert(env, { orderId, reason: policy.reason, title: titles[policy.reason], severity: "warning", metadata: { seller_id: sellerId } });
+      await raisePostSaleAlert(env, { orderId, reason: policy.reason, title: titles[policy.reason], severity: "warning", metadata: { seller_id: sellerId, pack_id: conversationId, policy_details: policy.details || null } });
     }
     return { skipped: true, reason: policy.reason };
   }
