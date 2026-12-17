@@ -58,9 +58,10 @@ function renderObra(obra){
     {label:'Status',render:r=>pill(r.status)},
     {label:'Plano / validade',render:r=>`${esc(r.license?.plan||'—')}<div class="muted">${fmtDate(r.license?.expiresAt)}</div>`},
     {label:'Módulos / canais',render:r=>`${list(r.modules)}<div class="muted">${list(r.channels)}</div>`},
+    {label:'Web premium',render:r=>r.license?.webAccessEffective===true?`Autorizado · ${r.license.webAccess.expiresAt?fmtDate(r.license.webAccess.expiresAt):'Permanente'}`:r.license?.webAccess?.enabled===true?'Inativo / vencido':'Não autorizado'},
     {label:'Limites',render:r=>`U ${esc(r.license?.maxUsers??'—')} · P ${esc(r.license?.maxProjects??'—')} · D ${esc(r.license?.maxDevices??'—')}`},
     {label:'Dispositivos',render:r=>Array.isArray(r.devices)&&r.devices.length?r.devices.map(d=>`<div class="device-row"><span>${esc(d.name||d.id)} · ${pill(d.status)}</span>${button(d.status==='active'?'Revogar':'Reativar','obra-device',d.id)}</div>`).join(''):'—'},
-    {label:'Ações',render:r=>`${button('Editar','obra-edit',r.id)} ${r.status==='suspended'?button('Reativar','obra-reactivate',r.id,'primary'):button('Suspender','obra-suspend',r.id,'danger')}`}
+    {label:'Ações',render:r=>`${button('Editar','obra-edit',r.id)} ${r.license?.webAccess&&!r.reserved?button('Configurar Web','obra-web-access',r.id):''} ${r.status==='suspended'?button('Reativar','obra-reactivate',r.id,'primary'):button('Suspender','obra-suspend',r.id,'danger')}`}
   ],obra);
 }
 function renderDebora(rows){
@@ -259,6 +260,20 @@ async function handleAction(button){
   const obra=state.snapshot?.obra?.companies?.find(item=>item.id===id);
   const loja=state.snapshot?.lojaOnline?.companies?.find(item=>item.company?.id===id);
   try{
+    if(action==='obra-web-access'&&obra&&!obra.reserved&&obra.license?.webAccess){
+      const actionValue=prompt('Web premium: digite AUTORIZAR ou REVOGAR. A licença Desktop não será alterada.',obra.license.webAccess.enabled?'REVOGAR':'AUTORIZAR');if(actionValue===null)return;
+      const command=actionValue.trim().toUpperCase();
+      if(!['AUTORIZAR','REVOGAR'].includes(command))throw new Error('Ação inválida.');
+      let webAccess={enabled:false};
+      if(command==='AUTORIZAR'){
+        const expiry=prompt('Validade Web (AAAA-MM-DD) ou PERMANENTE.','');if(expiry===null)return;
+        const value=expiry.trim().toUpperCase();
+        if(value!=='PERMANENTE'&&!/^\d{4}-\d{2}-\d{2}$/.test(value))throw new Error('Informe a validade ou PERMANENTE.');
+        webAccess={enabled:true,expiresAt:value==='PERMANENTE'?null:value};
+      }
+      if(!confirm(`${command} Web premium para ${obra.name}? O Desktop permanece inalterado.`))return;
+      return await mutate(`/api/license-center/obra/companies/${encodeURIComponent(id)}`,'PUT',{webAccess},'Autorização Web atualizada e confirmada.');
+    }
     if(action==='obra-edit'&&obra){
       const plan=prompt('Plano',obra.license?.plan||'custom');if(plan===null)return;const expiresAt=prompt('Validade (AAAA-MM-DD, vazio remove)',obra.license?.expiresAt?.slice?.(0,10)||'');if(expiresAt===null)return;
       const maxUsers=prompt('Máximo de usuários',String(obra.license?.maxUsers||10));if(maxUsers===null)return;const maxProjects=prompt('Máximo de projetos',String(obra.license?.maxProjects||5));if(maxProjects===null)return;const maxDevices=prompt('Máximo de dispositivos',String(obra.license?.maxDevices||2));if(maxDevices===null)return;
