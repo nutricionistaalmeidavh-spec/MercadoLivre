@@ -22,3 +22,9 @@ Viram `NEEDS_ATTENTION`, com alerta no painel e e-mail para `ALERT_EMAIL_TO`: e-
 - Obra na Mão: Worker `obra-na-mao-comercial` (binding `OBRA_LICENSING`).
 - Demais sistemas: Central de Licenças, `POST /v1/agent/releases`, assinado com o secret `LICENSE_AGENT_SIGNING_JWK`. A chave pública correspondente fica no repositório PDV-ARTISYS.
 - Requer a migração `0009_license_release.sql` antes de publicar.
+
+## Pausar anúncio pelo agente
+
+- Inclua o anúncio em `listing_commands` (`command='pause'`, sem `finished_at`). O agendamento pausa no Mercado Livre e grava o resultado em `result`: `PAUSED` ou `ALREADY_PAUSED` indicam sucesso.
+- O agente não reativa, encerra nem exclui anúncio. Reative no próprio Mercado Livre.
+- Requer a migração `0010_listing_commands.sql` antes de publicar.
