@@ -27,7 +27,7 @@ async function scenario(t, { state = "PUBLISH", tags = ["user_product_seller"], 
     calls.push({ path, method, body });
     if (path === "/users/me") return Response.json({ tags });
     if (path === "/pictures/items/upload") return Response.json({ id: `PIC${calls.filter((c) => c.path === path).length}` });
-    if (path === "/items/validate") return ml.validate === 204 ? new Response(null, { status: 204 }) : Response.json({ cause: [{ message: "falta atributo" }] }, { status: ml.validate });
+    if (path === "/items/validate") return ml.validate === 204 ? new Response(null, { status: 204 }) : ml.validate === "warning" ? Response.json({ cause: [{ type: "warning", code: "shipping.digital" }] }, { status: 400 }) : ml.validate === "mixed" ? Response.json({ cause: [{ type: "warning" }, { type: "error" }] }, { status: 400 }) : Response.json({ cause: [{ message: "falta atributo" }] }, { status: ml.validate });
     if (path === "/items" && method === "POST") {
       if (ml.create === "network") throw new Error("socket");
       if (ml.create !== 201) return Response.json({ message: "x" }, { status: ml.create });
@@ -86,7 +86,7 @@ test("criação interrompida no meio pede conferência em vez de criar outro", a
   assert.equal(s.created().length, 0); assert.equal(s.row().state, "ATTENTION");
 });
 test("para antes de criar se a validação recusa, se o anúncio é de outro vendedor ou se sobra o nome antigo", async (t) => {
-  for (const [options, reason] of [[{ validate: 400 }, /^VALIDATE_400/], [{ seller: 999 }, /^SOURCE_NOT_OWNED/], [{ sourceAttributes: [{ id: "LINE", value_name: "NutriDesk Pro" }] }, /^OLD_NAME_IN_PAYLOAD/], [{ sourceAttributes: [{ id: "LICENSE", value_name: "Vitalícia" }] }, /^BANNED_TERM/]]) {
+  for (const [options, reason] of [[{ validate: 400 }, /^VALIDATE_400/], [{ validate: "mixed" }, /^VALIDATE_400/], [{ seller: 999 }, /^SOURCE_NOT_OWNED/], [{ sourceAttributes: [{ id: "LINE", value_name: "NutriDesk Pro" }] }, /^OLD_NAME_IN_PAYLOAD/], [{ sourceAttributes: [{ id: "LICENSE", value_name: "Vitalícia" }] }, /^BANNED_TERM/]]) {
     const s = await scenario(t, options); await s.run(2);
     assert.equal(s.created().length, 0); assert.equal(s.row().state, "FAILED"); assert.match(s.row().result, reason);
   }
@@ -100,4 +100,8 @@ test("falha passageira na validação volta a tentar", async (t) => {
 test("título cabe em 60 caracteres e a descrição é texto puro", () => {
   assert.doesNotMatch(JSON.stringify(product), /vital[ií]ci|@|whatsapp|telefone/i);
   assert.ok(product.title.length <= 60); assert.doesNotMatch(product.description, /<|https?:|[\u{1F300}-\u{1FAFF}]/u);
+});
+test("validação só com avisos segue para a criação", async (t) => {
+  const s = await scenario(t, { validate: "warning" }); await s.run(2);
+  assert.equal(s.row().state, "DONE"); assert.equal(s.created().length, 1);
 });

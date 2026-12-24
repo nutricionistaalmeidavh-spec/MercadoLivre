@@ -97,8 +97,11 @@ async function createOrCheck(env, row, now) {
 
   const check = await mlRequest("/items/validate", token, { ...JSON_POST, body: JSON.stringify(payload) });
   if (!check.ok && temporary(check.status)) throw new Error(`/items/validate ${check.status}`);
-  if (!check.ok) return save(env, row, now, { state: "FAILED", result: `VALIDATE_${check.status} ${brief(check.data?.cause || check.data)}` });
-  if (row.state === "CHECK") return save(env, row, now, { state: "CHECKED", result: brief({ source: { title: source.title, price: source.price, sold: source.sold_quantity }, payload }) });
+  // O validador responde 400 também quando só há avisos; aviso não impede a criação.
+  const causes = Array.isArray(check.data?.cause) ? check.data.cause : [];
+  const warnings = causes.length > 0 && causes.every((cause) => cause?.type === "warning");
+  if (!check.ok && !warnings) return save(env, row, now, { state: "FAILED", result: `VALIDATE_${check.status} ${brief(check.data?.cause || check.data)}` });
+  if (row.state === "CHECK") return save(env, row, now, { state: "CHECKED", result: brief({ source: { title: source.title, price: source.price, sold: source.sold_quantity }, warnings: causes.map((cause) => cause?.code), payload }) });
 
   const claim = await env.DB.prepare("UPDATE listing_publications SET state='CREATING', updated_at=? WHERE seller_id=? AND sku=? AND state='PUBLISH' AND item_id IS NULL").bind(now, row.seller_id, row.sku).run();
   if (!claim.meta?.changes) return;
