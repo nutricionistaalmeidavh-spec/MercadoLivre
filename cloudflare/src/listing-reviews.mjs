@@ -1,9 +1,9 @@
 import { getValidToken } from "./token-service.mjs";
 import { mlRequest } from "./mercadolivre.mjs";
 
-const STATUSES = ["active", "paused", "under_review", "inactive", "closed"];
+const STATUSES = ["active", "paused", "pending", "under_review", "inactive", "closed"];
 const FIELDS = ["id", "title", "status", "sub_status", "tags", "category_id", "seller_id", "sold_quantity"].map((name) => `body.${name}`).join(",");
-const PAGE = 100, MAX_PER_STATUS = 200, DETAILS_PER_RUN = 10, MAX_ATTEMPTS = 5;
+const PAGE = 100, MAX_PER_STATUS = 200, INFRACTIONS_PAGE = 20, MAX_INFRACTIONS = 300, DETAILS_PER_RUN = 10, MAX_ATTEMPTS = 5;
 
 /** Só lê: lista os anúncios, o histórico de infrações e, aos poucos, o texto e a última moderação de cada um. */
 export async function runListingReviews(env, { now = Date.now() } = {}) {
@@ -31,6 +31,16 @@ async function list(env, key, token, now) {
       if (offset + PAGE >= Number(page.data?.paging?.total || 0)) break;
     }
   }
+  const infractions = [];
+  for (let offset = 0; offset < MAX_INFRACTIONS; offset += INFRACTIONS_PAGE) {
+    const page = await mlRequest(`/moderations/infractions/${seller}?limit=${INFRACTIONS_PAGE}&offset=${offset}`, token);
+    if (!page.ok) { notes.push(`infractions:${page.status} ${String(page.data?.message || "").slice(0, 120)}`); break; }
+    const found = page.data?.infractions || [];
+    infractions.push(...found);
+    // Anúncio cancelado pode não aparecer na busca do vendedor: entra pela infração.
+    for (const entry of found) if (/^MLB\d+$/.test(String(entry?.related_item_id || ""))) ids.add(String(entry.related_item_id));
+    if (!found.length || offset + INFRACTIONS_PAGE >= Number(page.data?.paging?.total || 0)) break;
+  }
   if (!ids.size) throw new Error(`NO_ITEMS ${notes.join(" ")}`);
   const all = [...ids];
   for (let i = 0; i < all.length; i += 20) {
@@ -42,9 +52,8 @@ async function list(env, key, token, now) {
         .bind(...key, String(body.id), String(body.title || ""), String(body.status || ""), JSON.stringify(body.sub_status || []), JSON.stringify(body.tags || []), String(body.category_id || ""), Number(body.sold_quantity || 0)).run();
     }
   }
-  const infractions = await mlRequest(`/moderations/infractions/${seller}?limit=50&offset=0`, token);
   await env.DB.prepare("UPDATE listing_reviews SET listed_at=?, infractions=?, result=? WHERE seller_id=? AND requested_at=?")
-    .bind(now, JSON.stringify({ status: infractions.status, data: infractions.data }).slice(0, 400_000), `LISTED ${notes.join(" ")}`.trim(), ...key).run();
+    .bind(now, JSON.stringify(infractions), `LISTED ${notes.join(" ")}`.trim(), ...key).run();
 }
 
 async function detail(env, key, token) {
