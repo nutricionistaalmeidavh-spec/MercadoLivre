@@ -13,6 +13,8 @@ export const LICENSE_PRODUCTS = Object.freeze({
   LOJA_ROUPAS: "Loja de Roupas ArtiSys",
   NUTRIWAY: "NutriWay",
   WPPPROSPECTOR: "ArtiSys CRM", // sem "WhatsApp": este nome vai no chat e o Mercado Livre pode barrar
+  HOLERITE: "ArtiSys Ponto e Holerite",
+  BARBEARIA: "Nexus Barber",
   OBRA: "Obra na Mão"
 });
 export const LICENSE_PERIODS = Object.freeze({ lifetime: 0, "1m": 1, "3m": 3, "6m": 6, "12m": 12, "24m": 24, "48m": 48 });

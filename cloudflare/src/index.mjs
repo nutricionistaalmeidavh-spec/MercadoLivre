@@ -4,6 +4,7 @@ import { processDueLicenseRequests } from "./license-release.mjs";
 import { enqueueWebhook, listSellers, queueStats, saveToken } from "./repository.mjs";
 import { handlePublisherApi } from "./publisher.mjs";
 import { handleMessageRulesApi, syncListings } from "./message-rules.mjs";
+import { runListingCommands } from "./listing-commands.mjs";
 import { handleOrdersApi } from "./orders.mjs";
 import { handlePromotionsApi } from "./promotions.mjs";
 import { handleOperationsApi } from "./operations.mjs";
@@ -332,6 +333,7 @@ export default {
 
   async scheduled(_controller, env, ctx) {
     ctx.waitUntil(drainQueue(env, 25).then(() => processDueLicenseRequests(env)));
+    ctx.waitUntil(runListingCommands(env).catch((error) => console.error("listing_command_failed", { message: String(error?.message || error).slice(0, 160) })));
     ctx.waitUntil(syncListings(env).catch((error) => console.error("listing_sync_failed", { message: String(error?.message || error).slice(0, 160) })));
   }
 };
