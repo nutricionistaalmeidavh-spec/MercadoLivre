@@ -10,7 +10,7 @@ function norm(value) {
     .trim();
 }
 
-async function loadCatalog(env, request) {
+export async function loadCatalog(env, request) {
   const origin = new URL(request.url).origin;
   const [baseResponse, newResponse] = await Promise.all([
     env.ASSETS.fetch(new Request(`${origin}/catalog.json`)),
@@ -66,7 +66,7 @@ function buildPayload(product, categoryId, attributes, request) {
   };
 }
 
-async function uploadProductPictures(env, product, request, token) {
+export async function uploadProductPictures(env, product, request, token) {
   const origin = new URL(request.url).origin;
   const ids = [];
   for (const imagePath of product.images || []) {
