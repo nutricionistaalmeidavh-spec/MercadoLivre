@@ -1,4 +1,5 @@
 import {
+  claimAutomationSend,
   claimNextWebhook,
   failWebhook,
   finishWebhook,
@@ -11,7 +12,7 @@ import {
   evaluateOrderEligibility,
   fetchMessagePolicy,
   fetchOrder,
-  sendOtherMessage
+  sendPostSaleMessage
 } from "./mercadolivre.mjs";
 import { appendAuditEvent } from "./audit.mjs";
 import { upsertAlert } from "./alerts.mjs";
@@ -39,7 +40,22 @@ const ALERT_REASON = Object.freeze({
   sendFailed: "MESSAGE_SEND_FAILED",
   noCap: "NO_OTHER_MESSAGE_CAP",
   capsUnavailable: "CAPS_UNAVAILABLE",
-  guideUnavailable: "ACTION_GUIDE_UNAVAILABLE"
+  guideUnavailable: "ACTION_GUIDE_UNAVAILABLE",
+  noRule: "NO_ENABLED_MESSAGE_RULE",
+  tooLong: "MESSAGE_TOO_LONG",
+  conversationBlocked: "CONVERSATION_BLOCKED",
+  conversationUnavailable: "CONVERSATION_UNAVAILABLE",
+  gaveUp: "POST_SALE_GAVE_UP"
+});
+
+// Motivos em que o comprador ficou sem mensagem e alguém precisa olhar.
+const POLICY_ALERT_TITLES = Object.freeze({
+  [ALERT_REASON.guideUnavailable]: "Action guide indisponível",
+  [ALERT_REASON.capsUnavailable]: "Limites de mensagens indisponíveis",
+  [ALERT_REASON.noCap]: "Limite de mensagem pós-venda esgotado",
+  [ALERT_REASON.tooLong]: "Mensagem pós-venda passou do limite de 350 caracteres",
+  [ALERT_REASON.conversationBlocked]: "Conversa bloqueada pelo Mercado Livre",
+  [ALERT_REASON.conversationUnavailable]: "Conversa do pedido indisponível"
 });
 
 export function parseOrderId(resource) {
@@ -208,6 +224,9 @@ export async function processOrderEvent(env, payload) {
     if (configured.reason.startsWith(ALERT_REASON.missingProductLink)) {
       await raisePostSaleAlert(env, { orderId, reason: ALERT_REASON.missingProductLink, title: "Link de entrega ausente", severity: "warning", metadata: { configured_reason: configured.reason, item_ids: order.itemIds } });
     }
+    if (configured.reason.startsWith(ALERT_REASON.noRule)) {
+      await raisePostSaleAlert(env, { orderId, reason: ALERT_REASON.noRule, title: "Venda de anúncio sem mensagem pós-venda", severity: "warning", metadata: { configured_reason: configured.reason, item_ids: order.itemIds } });
+    }
     return { skipped: true, reason: configured.reason };
   }
 
@@ -217,13 +236,8 @@ export async function processOrderEvent(env, payload) {
   if (!policy.allowed) {
     await setRun(env, { idempotencyKey: key, sellerId, orderId, state: "SKIPPED", reason: policy.reason });
     await auditSkipped(env, sellerId, orderId, policy.reason, { item_ids: order.itemIds, pack_id: conversationId, policy_details: policy.details || null });
-    if ([ALERT_REASON.guideUnavailable, ALERT_REASON.capsUnavailable, ALERT_REASON.noCap].includes(policy.reason)) {
-      const titles = {
-        [ALERT_REASON.guideUnavailable]: "Action guide indisponível",
-        [ALERT_REASON.capsUnavailable]: "Limites de mensagens indisponíveis",
-        [ALERT_REASON.noCap]: "Limite de mensagem pós-venda esgotado"
-      };
-      await raisePostSaleAlert(env, { orderId, reason: policy.reason, title: titles[policy.reason], severity: "warning", metadata: { seller_id: sellerId, pack_id: conversationId, policy_details: policy.details || null } });
+    if (POLICY_ALERT_TITLES[policy.reason]) {
+      await raisePostSaleAlert(env, { orderId, reason: policy.reason, title: POLICY_ALERT_TITLES[policy.reason], severity: "warning", metadata: { seller_id: sellerId, pack_id: conversationId, policy_details: policy.details || null } });
     }
     return { skipped: true, reason: policy.reason };
   }
@@ -236,12 +250,15 @@ export async function processOrderEvent(env, payload) {
     return { dryRun: true, orderId, packId: conversationId, itemIds: order.itemIds, charLimit: policy.charLimit };
   }
 
+  if (!await claimAutomationSend(env, key)) return { duplicate: true, state: "SENDING", reason: "SEND_ALREADY_CLAIMED" };
+
   let response;
   try {
-    response = await sendOtherMessage(env, { packId: conversationId, sellerId, orderId, text: policy.text, idempotencyKey: key, deliveryContext });
+    response = await sendPostSaleMessage(env, { packId: conversationId, sellerId, orderId, text: policy.text, idempotencyKey: key, deliveryContext, channel: policy.channel || null });
   } catch (error) {
     const moderated = Boolean(error?.moderationStatus && error.moderationStatus !== "unknown");
     const reason = moderated ? ALERT_REASON.moderated : ALERT_REASON.sendFailed;
+    await setRun(env, { idempotencyKey: key, sellerId, orderId, state: "FAILED", reason });
     await auditOutcome(env, { sellerId, orderId, action: moderated ? POST_SALE_ACTIONS.moderated : POST_SALE_ACTIONS.failed, reason, metadata: { status_code: Number(error?.statusCode || 0), moderation_status: error?.moderationStatus || null } });
     await raisePostSaleAlert(env, { orderId, reason, title: moderated ? "Mensagem bloqueada pelo Mercado Livre" : "Falha no envio pós-venda", severity: moderated ? "warning" : "critical", metadata: { seller_id: sellerId, status_code: Number(error?.statusCode || 0), moderation_status: error?.moderationStatus || null } });
     throw error;
@@ -264,6 +281,10 @@ export async function processOneQueuedEvent(env) {
   } catch (error) {
     const retryable = isRetryableProcessingError(error);
     const status = await failWebhook(env, event, error, retryable);
+    const orderId = event.topic === "orders_v2" ? parseOrderId(event.resource) : null;
+    if (orderId && !status.retry) {
+      await raisePostSaleAlert(env, { orderId, reason: ALERT_REASON.gaveUp, title: "Pós-venda não foi enviado", severity: "critical", metadata: { error: String(error?.message || error).slice(0, 200), status_code: Number(error?.statusCode || 0) } });
+    }
     return { processed: true, eventKey: event.event_key, error: error.message, retry: status.retry };
   }
 }

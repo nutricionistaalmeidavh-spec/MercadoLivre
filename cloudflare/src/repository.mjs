@@ -110,6 +110,8 @@ export async function upsertAutomationRun(env, run) {
       reason=excluded.reason,
       message_id=COALESCE(excluded.message_id, automation_runs.message_id),
       updated_at=excluded.updated_at
+    WHERE automation_runs.state <> 'SENT'
+      AND (automation_runs.state <> 'SENDING' OR excluded.state IN ('SENT', 'FAILED'))
   `).bind(
     run.idempotencyKey,
     String(run.sellerId),
@@ -122,6 +124,15 @@ export async function upsertAutomationRun(env, run) {
     now,
     now
   ).run();
+}
+
+/** Reserva atômica do envio: avisos repetidos da mesma venda não mandam a mensagem duas vezes. */
+export async function claimAutomationSend(env, idempotencyKey) {
+  const result = await env.DB.prepare(`
+    UPDATE automation_runs SET state='SENDING', updated_at=?
+    WHERE idempotency_key=? AND state NOT IN ('SENDING', 'SENT', 'SKIPPED', 'DRY_RUN')
+  `).bind(Date.now(), String(idempotencyKey)).run();
+  return Number(result.meta?.changes || 0) === 1;
 }
 
 export async function recordMessageAttempt(env, attempt) {
