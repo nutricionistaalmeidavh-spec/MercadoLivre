@@ -3,7 +3,7 @@ import { drainQueue } from "./automation.mjs";
 import { processDueLicenseRequests } from "./license-release.mjs";
 import { enqueueWebhook, listSellers, queueStats, saveToken } from "./repository.mjs";
 import { handlePublisherApi } from "./publisher.mjs";
-import { handleMessageRulesApi } from "./message-rules.mjs";
+import { fillMissingRuleTitles, handleMessageRulesApi } from "./message-rules.mjs";
 import { handleOrdersApi } from "./orders.mjs";
 import { handlePromotionsApi } from "./promotions.mjs";
 import { handleOperationsApi } from "./operations.mjs";
@@ -330,7 +330,8 @@ export default {
     }
   },
 
-  async scheduled(_controller, env, ctx) {
+  async scheduled(controller, env, ctx) {
     ctx.waitUntil(drainQueue(env, 25).then(() => processDueLicenseRequests(env)));
+    if (new Date(controller?.scheduledTime || Date.now()).getUTCMinutes() % 5 === 0) ctx.waitUntil(fillMissingRuleTitles(env));
   }
 };

@@ -75,6 +75,23 @@ async function fetchSellerListings(env, sellerId) {
   return items.filter((item) => item.item_id);
 }
 
+/** Preenche o título de regras cadastradas só pelo código do anúncio. Não muda mensagem, estado nem licença. */
+export async function fillMissingRuleTitles(env, max = 10) {
+  const pending = (await env.DB.prepare("SELECT seller_id, item_id FROM item_message_rules WHERE item_title IS NULL OR item_title='' LIMIT ?").bind(max).all()).results || [];
+  let filled = 0;
+  for (const rule of pending) {
+    try {
+      const token = await getValidToken(env, rule.seller_id);
+      const item = await mlRequest(`/items/${encodeURIComponent(rule.item_id)}`, token.access_token);
+      const title = item.ok && String(item.data?.seller_id || "") === String(rule.seller_id) ? String(item.data?.title || "").slice(0, 300) : "";
+      if (!title) continue;
+      await env.DB.prepare("UPDATE item_message_rules SET item_title=? WHERE seller_id=? AND item_id=? AND (item_title IS NULL OR item_title='')").bind(title, rule.seller_id, rule.item_id).run();
+      filled += 1;
+    } catch (error) { console.error("rule_title_failed", { itemId: rule.item_id, message: String(error?.message || error).slice(0, 120) }); }
+  }
+  return filled;
+}
+
 function auditAction(previous, enabled) {
   if (!previous) return RULE_ACTIONS.created;
   const wasEnabled = Boolean(previous.enabled);

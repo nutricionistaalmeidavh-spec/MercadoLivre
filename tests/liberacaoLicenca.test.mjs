@@ -6,6 +6,7 @@ import { drainQueue, processOrderEvent } from "../cloudflare/src/automation.mjs"
 import { processDueLicenseRequests } from "../cloudflare/src/license-release.mjs";
 import { expiryDate } from "../cloudflare/src/license-authorities.mjs";
 import { readBuyerEmail } from "../cloudflare/src/buyer-email.mjs";
+import { fillMissingRuleTitles } from "../cloudflare/src/message-rules.mjs";
 import { saveToken } from "../cloudflare/src/repository.mjs";
 
 const SELLER = "104536500", AGENT = 3037675074, BUYER = "cliente@example.com";
@@ -178,4 +179,16 @@ test("vencimento respeita o calendário de Brasília e o fim do mês", () => {
   assert.equal(expiryDate("48m", new Date("2026-12-24T15:00:00Z")), "2030-12-24");
   assert.equal(expiryDate("12m", new Date("2026-12-25T01:00:00Z")), "2027-12-24");
   assert.throws(() => expiryDate("2 anos"));
+});
+
+test("título vazio é buscado no Mercado Livre sem ligar nem alterar a regra", async (t) => {
+  const s = await sale(t);
+  const insert = s.env.DB.raw.prepare("INSERT INTO item_message_rules (seller_id,item_id,message,product_link,enabled,created_at,updated_at) VALUES (?,?,'texto','',0,0,0)");
+  insert.run(SELLER, "MLB2"); insert.run(SELLER, "MLB3");
+  const previous = globalThis.fetch;
+  globalThis.fetch = async (url) => Response.json({ title: "Sistema Obra Na Mão", seller_id: url.endsWith("MLB2") ? Number(SELLER) : 1 });
+  assert.equal(await fillMissingRuleTitles(s.env), 1);
+  globalThis.fetch = previous;
+  const rows = s.env.DB.raw.prepare("SELECT item_id, item_title, enabled, message, license_product FROM item_message_rules WHERE item_id IN ('MLB2','MLB3') ORDER BY item_id").all().map((row) => ({ ...row }));
+  assert.deepEqual(rows, [{ item_id: "MLB2", item_title: "Sistema Obra Na Mão", enabled: 0, message: "texto", license_product: "" }, { item_id: "MLB3", item_title: null, enabled: 0, message: "texto", license_product: "" }]);
 });
