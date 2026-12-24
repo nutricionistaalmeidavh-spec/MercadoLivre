@@ -126,5 +126,36 @@
     "category_family_provisional": "Livros e Revistas > Saúde e Bem-estar",
     "attribute_values_by_name": { "Formato": "Digital", "Idioma": "Português", "Tipo de arquivo": "PDF" },
     "images": ["/images/NUTRI-MENT-ATL-008/imagem_01.png", "/images/NUTRI-MENT-ATL-008/imagem_02.png", "/images/NUTRI-MENT-ATL-008/imagem_03.png"]
+  },
+  {
+    "sku": "NUTRIWAY-001",
+    "product_name": "NutriWay",
+    "title": "Software Para Nutricionista Prontuário E Plano Alimentar",
+    "replaces_name": "NutriDesk",
+    "description": "O NutriWay é um sistema para nutricionistas que reúne agenda, prontuário, avaliação e plano alimentar em um só programa, instalado no seu computador.\n\nA CONSULTA, DO COMEÇO AO FIM\nO atendimento segue seis etapas: anamnese, recordatório e preferências, antropometria, exames, gasto energético e entrega. Você pode voltar ou pular etapas, e o histórico do paciente fica guardado para a próxima consulta.\n\nAVALIAÇÃO E ACOMPANHAMENTO\nRegistre peso, medidas e dobras cutâneas (Pollock 3 e 7 dobras, Durnin). O sistema calcula IMC, gordura corporal e gasto energético por Mifflin, Harris-Benedict ou FAO, e mostra a evolução em gráfico. Para crianças, usa as curvas da OMS.\n\nPLANO ALIMENTAR\nMonte as refeições e veja calorias, proteínas, carboidratos e lipídeos somados enquanto edita. São 597 alimentos da tabela TACO já cadastrados, e você pode incluir os seus. Também há cardápio semanal com lista de compras.\n\nDOCUMENTOS COM A SUA MARCA\nGere a prescrição em PDF com o seu logotipo, pronta para imprimir ou enviar ao paciente.\n\nSEUS DADOS\nOs prontuários ficam no seu computador, com cópia de segurança criptografada. Depois de ativado, o sistema funciona sem internet.\n\nCOMO VOCÊ RECEBE\nO produto é digital e nada é enviado pelos Correios. Após a compra, informe o seu e-mail pelo chat do Mercado Livre. Você recebe por e-mail o instalador e o código de ativação.\n\nLICENÇA\nLicença vitalícia, com um único pagamento e sem mensalidade.\n\nREQUISITOS\nComputador com Windows 10 ou 11, 64 bits. Não é aplicativo de celular. A internet é necessária para baixar e ativar.\n\nO NutriWay é uma ferramenta de apoio para nutricionistas. A avaliação e a conduta são sempre do profissional.",
+    "price": 180.5,
+    "currency_id": "BRL",
+    "available_quantity": 999,
+    "buying_mode": "buy_it_now",
+    "condition": "new",
+    "listing_type_id": "gold_special",
+    "category_query": "software nutricionista",
+    "attribute_values_by_id": {
+      "BRAND": "ArtiSys",
+      "MODEL": "NutriWay"
+    },
+    "attribute_values_by_name": {
+      "Marca": "ArtiSys",
+      "Modelo": "NutriWay"
+    },
+    "images": [
+      "/images/NUTRIWAY-001/01-capa.jpg",
+      "/images/NUTRIWAY-001/02-consulta.jpg",
+      "/images/NUTRIWAY-001/03-evolucao.jpg",
+      "/images/NUTRIWAY-001/04-plano.jpg",
+      "/images/NUTRIWAY-001/05-taco.jpg",
+      "/images/NUTRIWAY-001/06-prescricao.jpg",
+      "/images/NUTRIWAY-001/07-resumo.jpg"
+    ]
   }
 ]
