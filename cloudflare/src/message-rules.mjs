@@ -1,5 +1,5 @@
 import { getValidToken } from "./token-service.mjs";
-import { getItemMessageRules, listItemMessageRules, upsertItemMessageRule } from "./repository.mjs";
+import { getItemMessageRules, listItemMessageRules, listSellers, upsertItemMessageRule } from "./repository.mjs";
 import { mlRequest } from "./mercadolivre.mjs";
 import { appendAuditEvent } from "./audit.mjs";
 import { LICENSE_PERIODS, LICENSE_PRODUCTS } from "./license-authorities.mjs";
@@ -75,21 +75,31 @@ async function fetchSellerListings(env, sellerId) {
   return items.filter((item) => item.item_id);
 }
 
-/** Preenche o título de regras cadastradas só pelo código do anúncio. Não muda mensagem, estado nem licença. */
-export async function fillMissingRuleTitles(env, max = 10) {
-  const pending = (await env.DB.prepare("SELECT seller_id, item_id FROM item_message_rules WHERE item_title IS NULL OR item_title='' LIMIT ?").bind(max).all()).results || [];
-  let filled = 0;
-  for (const rule of pending) {
-    try {
-      const token = await getValidToken(env, rule.seller_id);
-      const item = await mlRequest(`/items/${encodeURIComponent(rule.item_id)}`, token.access_token);
-      const title = item.ok && String(item.data?.seller_id || "") === String(rule.seller_id) ? String(item.data?.title || "").slice(0, 300) : "";
-      if (!title) continue;
-      await env.DB.prepare("UPDATE item_message_rules SET item_title=? WHERE seller_id=? AND item_id=? AND (item_title IS NULL OR item_title='')").bind(title, rule.seller_id, rule.item_id).run();
-      filled += 1;
-    } catch (error) { console.error("rule_title_failed", { itemId: rule.item_id, message: String(error?.message || error).slice(0, 120) }); }
+const LISTINGS_MAX_AGE = 6 * 60 * 60_000;
+
+/**
+ * Guarda quais anúncios estão ativos no Mercado Livre e atualiza o título das regras.
+ * Não liga, desliga nem altera mensagem ou licença.
+ */
+export async function syncListings(env, { now = Date.now(), force = false } = {}) {
+  const last = await env.DB.prepare("SELECT MAX(checked_at) AS at FROM listing_status").first();
+  if (!force && now - Number(last?.at || 0) < LISTINGS_MAX_AGE) return { skipped: true };
+  let active = 0;
+  for (const { seller_id: sellerId } of await listSellers(env)) {
+    const items = (await fetchSellerListings(env, sellerId)).filter((item) => item.status === "active");
+    // Lista vazia costuma ser falha de consulta: não marca tudo como inativo por causa dela.
+    if (!items.length) continue;
+    for (const item of items) {
+      await env.DB.prepare(`
+        INSERT INTO listing_status (seller_id, item_id, title, price, active, checked_at) VALUES (?, ?, ?, ?, 1, ?)
+        ON CONFLICT(seller_id, item_id) DO UPDATE SET title=excluded.title, price=excluded.price, active=1, checked_at=excluded.checked_at
+      `).bind(String(sellerId), item.item_id, item.title, item.price, now).run();
+      await env.DB.prepare("UPDATE item_message_rules SET item_title=? WHERE seller_id=? AND item_id=?").bind(item.title.slice(0, 300), String(sellerId), item.item_id).run();
+    }
+    await env.DB.prepare("UPDATE listing_status SET active=0 WHERE seller_id=? AND checked_at<?").bind(String(sellerId), now).run();
+    active += items.length;
   }
-  return filled;
+  return { active };
 }
 
 function auditAction(previous, enabled) {

@@ -3,7 +3,7 @@ import { drainQueue } from "./automation.mjs";
 import { processDueLicenseRequests } from "./license-release.mjs";
 import { enqueueWebhook, listSellers, queueStats, saveToken } from "./repository.mjs";
 import { handlePublisherApi } from "./publisher.mjs";
-import { fillMissingRuleTitles, handleMessageRulesApi } from "./message-rules.mjs";
+import { handleMessageRulesApi, syncListings } from "./message-rules.mjs";
 import { handleOrdersApi } from "./orders.mjs";
 import { handlePromotionsApi } from "./promotions.mjs";
 import { handleOperationsApi } from "./operations.mjs";
@@ -330,8 +330,8 @@ export default {
     }
   },
 
-  async scheduled(controller, env, ctx) {
+  async scheduled(_controller, env, ctx) {
     ctx.waitUntil(drainQueue(env, 25).then(() => processDueLicenseRequests(env)));
-    if (new Date(controller?.scheduledTime || Date.now()).getUTCMinutes() % 5 === 0) ctx.waitUntil(fillMissingRuleTitles(env));
+    ctx.waitUntil(syncListings(env).catch((error) => console.error("listing_sync_failed", { message: String(error?.message || error).slice(0, 160) })));
   }
 };

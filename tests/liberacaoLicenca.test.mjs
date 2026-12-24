@@ -6,7 +6,7 @@ import { drainQueue, processOrderEvent } from "../cloudflare/src/automation.mjs"
 import { processDueLicenseRequests } from "../cloudflare/src/license-release.mjs";
 import { expiryDate } from "../cloudflare/src/license-authorities.mjs";
 import { readBuyerEmail } from "../cloudflare/src/buyer-email.mjs";
-import { fillMissingRuleTitles } from "../cloudflare/src/message-rules.mjs";
+import { syncListings } from "../cloudflare/src/message-rules.mjs";
 import { saveToken } from "../cloudflare/src/repository.mjs";
 
 const SELLER = "104536500", AGENT = 3037675074, BUYER = "cliente@example.com";
@@ -181,14 +181,20 @@ test("vencimento respeita o calendário de Brasília e o fim do mês", () => {
   assert.throws(() => expiryDate("2 anos"));
 });
 
-test("título vazio é buscado no Mercado Livre sem ligar nem alterar a regra", async (t) => {
+test("guarda só os anúncios ativos, atualiza títulos e não mexe nas regras", async (t) => {
   const s = await sale(t);
-  const insert = s.env.DB.raw.prepare("INSERT INTO item_message_rules (seller_id,item_id,message,product_link,enabled,created_at,updated_at) VALUES (?,?,'texto','',0,0,0)");
-  insert.run(SELLER, "MLB2"); insert.run(SELLER, "MLB3");
+  let listed = ["MLB1", "MLB2"];
   const previous = globalThis.fetch;
-  globalThis.fetch = async (url) => Response.json({ title: "Sistema Obra Na Mão", seller_id: url.endsWith("MLB2") ? Number(SELLER) : 1 });
-  assert.equal(await fillMissingRuleTitles(s.env), 1);
+  globalThis.fetch = async (url) => url.includes("/items/search")
+    ? (assert.match(url, /status=active/), Response.json({ results: listed }))
+    : Response.json(["MLB1", "MLB2"].filter((id) => listed.includes(id)).map((id) => ({ status_code: 200, body: { id, title: `Título ${id}`, status: "active", seller_id: Number(SELLER), price: 10 } })));
+  const rows = () => s.env.DB.raw.prepare("SELECT item_id, active FROM listing_status ORDER BY item_id").all().map((row) => `${row.item_id}:${row.active}`);
+  assert.equal((await syncListings(s.env)).active, 2);
+  assert.equal((await syncListings(s.env)).skipped, true);
+  listed = ["MLB2"]; await syncListings(s.env, { now: Date.now() + 7 * 3600_000 });
+  assert.deepEqual(rows(), ["MLB1:0", "MLB2:1"]);
+  listed = []; await syncListings(s.env, { now: Date.now() + 14 * 3600_000 });
+  assert.deepEqual(rows(), ["MLB1:0", "MLB2:1"], "consulta vazia não desativa nada");
   globalThis.fetch = previous;
-  const rows = s.env.DB.raw.prepare("SELECT item_id, item_title, enabled, message, license_product FROM item_message_rules WHERE item_id IN ('MLB2','MLB3') ORDER BY item_id").all().map((row) => ({ ...row }));
-  assert.deepEqual(rows, [{ item_id: "MLB2", item_title: "Sistema Obra Na Mão", enabled: 0, message: "texto", license_product: "" }, { item_id: "MLB3", item_title: null, enabled: 0, message: "texto", license_product: "" }]);
+  assert.deepEqual({ ...s.env.DB.raw.prepare("SELECT item_title, enabled, message, license_product FROM item_message_rules").get() }, { item_title: "Título MLB1", enabled: 1, message: "Informe seu e-mail por aqui.", license_product: "PDV" });
 });

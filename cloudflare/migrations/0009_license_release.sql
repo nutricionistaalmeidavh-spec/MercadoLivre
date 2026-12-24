@@ -22,3 +22,14 @@ CREATE TABLE IF NOT EXISTS license_requests (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_license_requests_due ON license_requests(state, next_check_at);
+
+-- Situação dos anúncios no Mercado Livre, atualizada a cada 6 horas.
+CREATE TABLE IF NOT EXISTS listing_status (
+  seller_id TEXT NOT NULL,
+  item_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  price REAL,
+  active INTEGER NOT NULL DEFAULT 1,
+  checked_at INTEGER NOT NULL,
+  PRIMARY KEY (seller_id, item_id)
+);
