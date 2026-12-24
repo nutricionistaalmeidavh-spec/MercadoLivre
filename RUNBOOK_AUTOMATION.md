@@ -10,7 +10,7 @@
 
 ## Liberação de licença pelo e-mail do comprador
 
-Cada anúncio define, no painel, **qual sistema libera** e **por quanto tempo** (vitalícia, 1 ano, 6, 3 ou 1 mês). Sem sistema definido, o anúncio só manda a mensagem dele.
+Cada anúncio define, no painel, **qual sistema libera** e **por quanto tempo** (vitalícia, 4, 2 ou 1 ano, 6, 3 ou 1 mês). Sem sistema definido, o anúncio só manda a mensagem dele.
 
 1. A mensagem do anúncio sai e o pedido fica em `AWAITING_EMAIL` (tabela `license_requests`).
 2. Mensagem nova no Mercado Livre acorda os pedidos pendentes; sem aviso, há conferência a cada 30 minutos.

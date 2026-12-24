@@ -3,7 +3,7 @@
   const SHORTENER_HOSTS = new Set(['bit.ly', 'tinyurl.com', 't.co', 'cutt.ly', 'rebrand.ly', 'is.gd', 'goo.gl', 'shorturl.at']);
 
   const LICENSE_PRODUCTS = [['', 'Não libera licença'], ['PDV', 'PDV ArtiSys'], ['OBRA', 'Obra na Mão'], ['OFICINA', 'ArtiSys Oficina'], ['ALMOXARIFADO', 'ArtiSys Almoxarifado'], ['PETSHOP', 'PetShop ArtiSys'], ['POSPDV', 'POSPDV ArtiSys'], ['MARKETPDV', 'MarketPDV'], ['LOJA_ROUPAS', 'Loja de Roupas ArtiSys'], ['NUTRIWAY', 'NutriWay']];
-  const LICENSE_PERIODS = [['', 'Escolha a validade'], ['lifetime', 'Vitalícia'], ['12m', '1 ano'], ['6m', '6 meses'], ['3m', '3 meses'], ['1m', '1 mês']];
+  const LICENSE_PERIODS = [['', 'Escolha a validade'], ['lifetime', 'Vitalícia'], ['48m', '4 anos'], ['24m', '2 anos'], ['12m', '1 ano'], ['6m', '6 meses'], ['3m', '3 meses'], ['1m', '1 mês']];
   const options = (list, selected) => list.map(([value, label]) => `<option value="${value}"${value === selected ? ' selected' : ''}>${label}</option>`).join('');
 
   function previewGreeting() {

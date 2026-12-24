@@ -14,7 +14,7 @@ export const LICENSE_PRODUCTS = Object.freeze({
   NUTRIWAY: "NutriWay",
   OBRA: "Obra na Mão"
 });
-export const LICENSE_PERIODS = Object.freeze({ lifetime: 0, "1m": 1, "3m": 3, "6m": 6, "12m": 12 });
+export const LICENSE_PERIODS = Object.freeze({ lifetime: 0, "1m": 1, "3m": 3, "6m": 6, "12m": 12, "24m": 24, "48m": 48 });
 
 /** Vencimento no calendário de Brasília. 31/01 + 1 mês vira 28 ou 29/02, nunca março. */
 export function expiryDate(period, now = new Date()) {

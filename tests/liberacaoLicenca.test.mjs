@@ -90,11 +90,11 @@ test("lê o e-mail da resposta, libera com a validade do anúncio e só então a
 });
 
 test("os dois anúncios da Obra liberam prazos diferentes", async (t) => {
-  const lifetime = await sale(t, { product: "OBRA", period: "lifetime" });
-  await lifetime.buyer(BUYER);
-  assert.equal(lifetime.obra[0].body.lifetime, true); assert.equal(lifetime.obra[0].body.expiresAt, undefined);
-  assert.equal(lifetime.obra[0].secret, "segredo-de-teste");
-  assert.equal(lifetime.central.length, 0);
+  const fourYears = await sale(t, { product: "OBRA", period: "48m" });
+  await fourYears.buyer(BUYER);
+  assert.equal(fourYears.obra[0].body.expiresAt, expiryDate("48m")); assert.equal(fourYears.obra[0].body.lifetime, undefined);
+  assert.equal(fourYears.obra[0].secret, "segredo-de-teste");
+  assert.equal(fourYears.central.length, 0);
   const yearly = await sale(t, { product: "OBRA", period: "12m" });
   await yearly.buyer(BUYER);
   assert.equal(yearly.obra[0].body.expiresAt, expiryDate("12m")); assert.equal(yearly.obra[0].body.lifetime, undefined);
@@ -174,6 +174,8 @@ test("leitura do e-mail", () => {
 test("vencimento respeita o calendário de Brasília e o fim do mês", () => {
   assert.equal(expiryDate("lifetime"), null);
   assert.equal(expiryDate("1m", new Date("2027-01-31T15:00:00Z")), "2027-02-28");
+  assert.equal(expiryDate("48m", new Date("2028-02-29T15:00:00Z")), "2032-02-29");
+  assert.equal(expiryDate("48m", new Date("2026-12-24T15:00:00Z")), "2030-12-24");
   assert.equal(expiryDate("12m", new Date("2026-12-25T01:00:00Z")), "2027-12-24");
   assert.throws(() => expiryDate("2 anos"));
 });
