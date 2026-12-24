@@ -56,7 +56,7 @@ test("cria uma vez, copia a ficha sem o nome antigo, configura a licença e só 
   await s.run(4);
   assert.equal(s.created().length, 1);
   const body = s.created()[0].body;
-  assert.equal(body.family_name, product.title); assert.equal(body.title, undefined); assert.equal(body.listing_type_id, "gold_pro"); assert.equal(body.category_id, "MLB1"); assert.equal(body.pictures.length, 7);
+  assert.equal(body.family_name, product.title); assert.equal(body.title, undefined); assert.equal(body.listing_type_id, "gold_pro"); assert.equal(body.category_id, "MLB1"); assert.equal(body.pictures.length, product.images.length);
   const sheet = Object.fromEntries(body.attributes.map((entry) => [entry.id, entry.value_name]));
   assert.deepEqual([sheet.FORMAT, sheet.BRAND, sheet.MODEL, sheet.OFFICE_SOFTWARE_NAME], ["Digital", "ArtiSys", "NutriWay", "NutriWay"]);
   for (const id of ["SELLER_SKU", "WITH_UNLIMITED_LICENSE"]) assert.equal(id in sheet, false);
@@ -95,7 +95,7 @@ test("falha passageira na validação volta a tentar", async (t) => {
   const s = await scenario(t, { validate: 503 }); await s.run();
   assert.equal(s.row().state, "PUBLISH"); assert.match(s.row().result, /^RETRY/);
   s.ml.validate = 204; await s.run(2);
-  assert.equal(s.row().state, "DONE"); assert.equal(s.calls.filter((c) => c.path === "/pictures/items/upload").length, 7);
+  assert.equal(s.row().state, "DONE"); assert.equal(s.calls.filter((c) => c.path === "/pictures/items/upload").length, product.images.length);
 });
 test("título cabe em 60 caracteres e a descrição é texto puro", () => {
   assert.doesNotMatch(JSON.stringify(product), /vital[ií]ci|@|whatsapp|telefone/i);

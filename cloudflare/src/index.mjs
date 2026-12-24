@@ -7,6 +7,7 @@ import { handleMessageRulesApi, syncListings } from "./message-rules.mjs";
 import { runListingCommands } from "./listing-commands.mjs";
 import { runListingPublications } from "./listing-publications.mjs";
 import { runListingReviews } from "./listing-reviews.mjs";
+import { runListingUpdates } from "./listing-updates.mjs";
 import { handleOrdersApi } from "./orders.mjs";
 import { handlePromotionsApi } from "./promotions.mjs";
 import { handleOperationsApi } from "./operations.mjs";
@@ -338,6 +339,7 @@ export default {
     ctx.waitUntil(runListingCommands(env).catch((error) => console.error("listing_command_failed", { message: String(error?.message || error).slice(0, 160) })));
     ctx.waitUntil(runListingPublications(env).catch((error) => console.error("listing_publication_failed", { message: String(error?.message || error).slice(0, 160) })));
     ctx.waitUntil(runListingReviews(env).catch((error) => console.error("listing_review_failed", { message: String(error?.message || error).slice(0, 160) })));
+    ctx.waitUntil(runListingUpdates(env).catch((error) => console.error("listing_update_failed", { message: String(error?.message || error).slice(0, 160) })));
     ctx.waitUntil(syncListings(env).catch((error) => console.error("listing_sync_failed", { message: String(error?.message || error).slice(0, 160) })));
   }
 };
