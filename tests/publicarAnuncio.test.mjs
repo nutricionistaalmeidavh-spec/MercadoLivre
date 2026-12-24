@@ -12,7 +12,7 @@ const product = JSON.parse(fs.readFileSync("catalog-novos.json", "utf8")).find((
 async function scenario(t, { state = "PUBLISH", tags = ["user_product_seller"], create = 201, validate = 204, status = "active", seller = Number(SELLER), sourceAttributes } = {}) {
   const raw = new DatabaseSync(":memory:"), calls = [], ml = { create, validate, description: "", items: {
     [SOURCE]: { id: SOURCE, seller_id: seller, title: "Antigo", status: "active", category_id: "MLB1", listing_type_id: "gold_pro", available_quantity: 50, price: 180.5, condition: "new", buying_mode: "buy_it_now", currency_id: "BRL",
-      shipping: { mode: "not_specified", free_shipping: false }, sale_terms: [{ id: "WARRANTY_TYPE", value_id: "1", value_name: "Garantia do vendedor", name: "x" }],
+      shipping: { mode: "not_specified", free_shipping: false }, sale_terms: [{ id: "WARRANTY_TYPE", value_id: "1", value_name: "Garantia do vendedor", name: "x" }, { id: "ALL_METHODS_REBATE_PRICE", value_name: "150 BRL" }],
       attributes: sourceAttributes || [{ id: "BRAND", value_name: "ArtiSys" }, { id: "MODEL", value_name: "NutriDesk" }, { id: "SELLER_SKU", value_name: "OLD" }, { id: "WITH_UNLIMITED_LICENSE", value_id: "242085", value_name: "Sim" }, { id: "VERSION", value_name: "5.0.0" }, { id: "FORMAT", value_id: "9", value_name: "Digital" }] } } };
   for (const file of fs.readdirSync("cloudflare/migrations").sort()) raw.exec(fs.readFileSync(`cloudflare/migrations/${file}`, "utf8"));
   const statement = (sql, args = []) => ({ bind: (...v) => statement(sql, v), first: async () => raw.prepare(sql).get(...args) || null, all: async () => ({ results: raw.prepare(sql).all(...args) }), run: async () => ({ meta: { changes: raw.prepare(sql).run(...args).changes } }) });
@@ -59,7 +59,8 @@ test("cria uma vez, copia a ficha sem o nome antigo, configura a licença e só 
   assert.equal(body.family_name, product.title); assert.equal(body.title, undefined); assert.equal(body.listing_type_id, "gold_pro"); assert.equal(body.category_id, "MLB1"); assert.equal(body.pictures.length, 7);
   const sheet = Object.fromEntries(body.attributes.map((entry) => [entry.id, entry.value_name]));
   assert.deepEqual([sheet.FORMAT, sheet.BRAND, sheet.MODEL, sheet.OFFICE_SOFTWARE_NAME], ["Digital", "ArtiSys", "NutriWay", "NutriWay"]);
-  for (const id of ["SELLER_SKU", "WITH_UNLIMITED_LICENSE", "VERSION"]) assert.equal(id in sheet, false);
+  for (const id of ["SELLER_SKU", "WITH_UNLIMITED_LICENSE"]) assert.equal(id in sheet, false);
+  assert.equal(sheet.VERSION, "0.2"); assert.deepEqual(body.sale_terms, [{ id: "WARRANTY_TYPE", value_id: "1", value_name: "Garantia do vendedor" }]);
   assert.equal(s.ml.description, product.description);
   assert.deepEqual([s.rule().license_product, s.rule().license_period, s.rule().enabled, s.rule().message], ["NUTRIWAY", "lifetime", 1, "Informe seu e-mail"]);
   assert.equal(s.row().state, "DONE"); assert.equal(s.row().item_id, NEW); assert.equal(s.ml.items[SOURCE].status, "paused");

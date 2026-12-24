@@ -58,6 +58,8 @@ export function buildFromSource(product, source, pictureIds, { userProduct }) {
   // null no catálogo: o dado do anúncio de origem não vale para este produto e fica de fora.
   for (const [id, value] of Object.entries(own)) if (value != null) attributes.push({ id, value_name: value });
   const shipping = source.shipping || {};
+  // Só a garantia se copia; os outros termos (promoções, por exemplo) são do próprio Mercado Livre.
+  const warranty = (source.sale_terms || []).filter((entry) => /^WARRANTY_(TYPE|TIME)$/.test(entry?.id));
   return {
     [userProduct ? "family_name" : "title"]: product.title,
     category_id: source.category_id,
@@ -68,7 +70,7 @@ export function buildFromSource(product, source, pictureIds, { userProduct }) {
     listing_type_id: source.listing_type_id,
     condition: source.condition || "new",
     shipping: { mode: shipping.mode || "not_specified", local_pick_up: Boolean(shipping.local_pick_up), free_shipping: Boolean(shipping.free_shipping) },
-    ...(source.sale_terms?.length ? { sale_terms: source.sale_terms.map(({ id, value_id, value_name }) => ({ id, ...(value_id ? { value_id } : {}), value_name })) } : {}),
+    ...(warranty.length ? { sale_terms: warranty.map(({ id, value_id, value_name }) => ({ id, ...(value_id ? { value_id } : {}), value_name })) } : {}),
     attributes,
     pictures: pictureIds.map((id) => ({ id }))
   };
