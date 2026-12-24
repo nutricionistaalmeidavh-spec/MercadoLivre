@@ -1,5 +1,6 @@
 import { decryptJson, encryptJson, randomBase64Url, sha256Base64Url, timingSafeSecretEqual } from "./crypto.mjs";
 import { drainQueue } from "./automation.mjs";
+import { processDueLicenseRequests } from "./license-release.mjs";
 import { enqueueWebhook, listSellers, queueStats, saveToken } from "./repository.mjs";
 import { handlePublisherApi } from "./publisher.mjs";
 import { handleMessageRulesApi } from "./message-rules.mjs";
@@ -330,6 +331,6 @@ export default {
   },
 
   async scheduled(_controller, env, ctx) {
-    ctx.waitUntil(drainQueue(env, 25));
+    ctx.waitUntil(drainQueue(env, 25).then(() => processDueLicenseRequests(env)));
   }
 };

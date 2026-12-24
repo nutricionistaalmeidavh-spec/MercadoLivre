@@ -157,7 +157,7 @@ export function evaluateConversation(conversation, sellerId) {
     return { allowed: false, reason: "CONVERSATION_BLOCKED", details: { status: Number(conversation.status || 0), error: null, cause: state.substatus ? [String(state.substatus)] : null } };
   }
   const messages = Array.isArray(conversation.data?.messages) ? conversation.data.messages : [];
-  if (messages.some((message) => String(message?.from?.user_id || "") === String(sellerId))) {
+  if (sellerId && messages.some((message) => String(message?.from?.user_id || "") === String(sellerId))) {
     return { allowed: false, reason: "SELLER_ALREADY_WROTE" };
   }
   return { allowed: true };
@@ -187,6 +187,17 @@ export function evaluateMessagePolicy({ guide, caps, text }) {
   return { allowed: true, reason: "OTHER_ALLOWED", text: normalized, charLimit, capAvailable: cap };
 }
 
+/** Lê a conversa sem marcar as mensagens como lidas no Mercado Livre. */
+export async function fetchConversation(env, packId, sellerId) {
+  const token = await getValidToken(env, sellerId);
+  const conversation = await mlRequest(
+    `/messages/packs/${encodeURIComponent(packId)}/sellers/${encodeURIComponent(sellerId)}?tag=post_sale&limit=50&mark_as_read=false`,
+    token.access_token
+  );
+  assertTemporaryFailure(conversation);
+  return conversation;
+}
+
 export async function fetchMessagePolicy(env, packId, sellerId, text) {
   const token = await getValidToken(env, sellerId);
   const base = `/messages/action_guide/packs/${encodeURIComponent(packId)}`;
@@ -199,11 +210,7 @@ export async function fetchMessagePolicy(env, packId, sellerId, text) {
   const policy = evaluateMessagePolicy({ guide, caps, text: toMessagingText(text) });
   if (!policy.allowed || policy.channel !== "DIRECT") return policy;
 
-  const conversation = await mlRequest(
-    `/messages/packs/${encodeURIComponent(packId)}/sellers/${encodeURIComponent(sellerId)}?tag=post_sale&limit=50&mark_as_read=false`,
-    token.access_token
-  );
-  assertTemporaryFailure(conversation);
+  const conversation = await fetchConversation(env, packId, sellerId);
   const open = evaluateConversation(conversation, sellerId);
   return open.allowed ? policy : open;
 }

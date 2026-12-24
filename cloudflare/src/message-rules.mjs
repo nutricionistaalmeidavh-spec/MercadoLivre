@@ -2,6 +2,7 @@ import { getValidToken } from "./token-service.mjs";
 import { getItemMessageRules, listItemMessageRules, upsertItemMessageRule } from "./repository.mjs";
 import { mlRequest } from "./mercadolivre.mjs";
 import { appendAuditEvent } from "./audit.mjs";
+import { LICENSE_PERIODS, LICENSE_PRODUCTS } from "./license-authorities.mjs";
 
 const RULE_ACTIONS = Object.freeze({
   created: "message_rule.created",
@@ -82,12 +83,13 @@ function auditAction(previous, enabled) {
   return RULE_ACTIONS.updated;
 }
 
-function changedFields(previous, { message, productLink, enabled }) {
-  if (!previous) return ["message", "product_link", "enabled"];
+function changedFields(previous, { message, productLink, enabled, licenseProduct, licensePeriod }) {
+  if (!previous) return ["message", "product_link", "enabled", "license"];
   const changed = [];
   if (String(previous.message || "") !== message) changed.push("message");
   if (String(previous.product_link || "") !== productLink) changed.push("product_link");
   if (Boolean(previous.enabled) !== enabled) changed.push("enabled");
+  if (String(previous.license_product || "") !== licenseProduct || String(previous.license_period || "") !== licensePeriod) changed.push("license");
   return changed;
 }
 
@@ -95,9 +97,9 @@ export async function handleMessageRulesApi(env, request, sellerId) {
   if (request.method === "GET") {
     const [items, rules] = await Promise.all([fetchSellerListings(env, sellerId), listItemMessageRules(env, sellerId)]);
     const byId = new Map(rules.map((rule) => [String(rule.item_id), rule]));
-    return { seller_id: String(sellerId), mode: String(env.ML_AUTOMATION_MODE || "dry-run"), items: items.map((item) => {
+    return { seller_id: String(sellerId), license_products: LICENSE_PRODUCTS, mode: String(env.ML_AUTOMATION_MODE || "dry-run"), items: items.map((item) => {
       const rule = byId.get(item.item_id);
-      return { ...item, rule: rule ? { message: String(rule.message || ""), product_link: String(rule.product_link || ""), enabled: Boolean(rule.enabled), updated_at: Number(rule.updated_at || 0) } : { message: "", product_link: "", enabled: false, updated_at: 0 } };
+      return { ...item, rule: rule ? { message: String(rule.message || ""), product_link: String(rule.product_link || ""), enabled: Boolean(rule.enabled), license_product: String(rule.license_product || ""), license_period: String(rule.license_period || ""), updated_at: Number(rule.updated_at || 0) } : { message: "", product_link: "", enabled: false, license_product: "", license_period: "", updated_at: 0 } };
     }) };
   }
 
@@ -120,17 +122,21 @@ export async function handleMessageRulesApi(env, request, sellerId) {
     if (String(itemResponse.data?.seller_id || "") !== String(sellerId)) return { error: "O anúncio não pertence ao seller conectado.", status: 403 };
 
     const previous = (await getItemMessageRules(env, sellerId, [itemId]))[0] || null;
-    const saved = await upsertItemMessageRule(env, { sellerId, itemId, itemTitle: itemResponse.data?.title || body.title || "", message, productLink, enabled });
+    const licenseProduct = String(body.license_product ?? previous?.license_product ?? "");
+    const licensePeriod = licenseProduct ? String(body.license_period ?? previous?.license_period ?? "") : "";
+    if (licenseProduct && !Object.hasOwn(LICENSE_PRODUCTS, licenseProduct)) return { error: "Sistema desconhecido para liberação.", status: 400 };
+    if (licenseProduct && !Object.hasOwn(LICENSE_PERIODS, licensePeriod)) return { error: "Escolha a validade da licença deste anúncio.", status: 400 };
+    const saved = await upsertItemMessageRule(env, { sellerId, itemId, itemTitle: itemResponse.data?.title || body.title || "", message, productLink, enabled, licenseProduct, licensePeriod });
     const action = auditAction(previous, enabled);
     await appendAuditEvent(env, {
       actorId: "admin",
       action,
       entityType: "listing",
       entityId: itemId,
-      metadata: { seller_id: String(sellerId), title: String(saved.item_title || ""), changed: changedFields(previous, { message, productLink, enabled }), enabled }
+      metadata: { seller_id: String(sellerId), title: String(saved.item_title || ""), changed: changedFields(previous, { message, productLink, enabled, licenseProduct, licensePeriod }), enabled }
     });
 
-    return { ok: true, rule: { item_id: String(saved.item_id), title: String(saved.item_title || ""), message: String(saved.message || ""), product_link: String(saved.product_link || ""), enabled: Number(saved.enabled || 0) === 1, updated_at: Number(saved.updated_at || 0) } };
+    return { ok: true, rule: { item_id: String(saved.item_id), title: String(saved.item_title || ""), message: String(saved.message || ""), product_link: String(saved.product_link || ""), enabled: Number(saved.enabled || 0) === 1, license_product: String(saved.license_product || ""), license_period: String(saved.license_period || ""), updated_at: Number(saved.updated_at || 0) } };
   }
   return { error: "Método não permitido.", status: 405 };
 }

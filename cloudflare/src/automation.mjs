@@ -16,6 +16,7 @@ import {
 } from "./mercadolivre.mjs";
 import { appendAuditEvent } from "./audit.mjs";
 import { upsertAlert } from "./alerts.mjs";
+import { openLicenseRequest, processDueLicenseRequests, wakeLicenseRequests } from "./license-release.mjs";
 
 const AUTOMATION_TYPE = "AFTER_SALE";
 const AUTOMATION_VERSION = "v2-item-rules";
@@ -267,7 +268,13 @@ export async function processOrderEvent(env, payload) {
   const messageId = response?.id || response?.message_id || null;
   await setRun(env, { idempotencyKey: key, sellerId, orderId, state: "SENT", reason: "MESSAGE_SENT", messageId });
   await auditOutcome(env, { sellerId, orderId, action: POST_SALE_ACTIONS.sent, reason: "MESSAGE_SENT", metadata: { message_id: messageId, item_ids: order.itemIds } });
+  await openLicenseRequest(env, { order, sellerId, conversationId, rules: rules.filter((rule) => order.itemIds.includes(String(rule.item_id))) });
   return { sent: true, orderId, itemIds: order.itemIds, messageId };
+}
+
+async function processNewMessage(env, payload) {
+  await wakeLicenseRequests(env, payload.user_id);
+  return { licenses: await processDueLicenseRequests(env) };
 }
 
 export async function processOneQueuedEvent(env) {
@@ -275,7 +282,11 @@ export async function processOneQueuedEvent(env) {
   if (!event) return { processed: false };
   try {
     const payload = JSON.parse(event.payload);
-    const result = event.topic === "orders_v2" ? await processOrderEvent(env, payload) : { ignored: true, reason: "UNSUPPORTED_TOPIC" };
+    const result = event.topic === "orders_v2"
+      ? await processOrderEvent(env, payload)
+      : event.topic === "messages" && payload?.actions?.includes?.("created")
+        ? await processNewMessage(env, payload)
+        : { ignored: true, reason: "UNSUPPORTED_TOPIC" };
     await finishWebhook(env, event.event_key);
     return { processed: true, eventKey: event.event_key, result };
   } catch (error) {
