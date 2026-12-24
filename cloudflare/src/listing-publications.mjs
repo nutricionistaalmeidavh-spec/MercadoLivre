@@ -53,9 +53,10 @@ async function read(path, token) {
 export function buildFromSource(product, source, pictureIds, { userProduct }) {
   const own = product.attribute_values_by_id || {};
   const attributes = (source.attributes || [])
-    .filter((entry) => entry?.id && !SKIP_ATTRIBUTES.has(entry.id) && own[entry.id] == null && (entry.value_id || entry.value_name))
+    .filter((entry) => entry?.id && !SKIP_ATTRIBUTES.has(entry.id) && !(entry.id in own) && (entry.value_id || entry.value_name))
     .map((entry) => entry.value_id ? { id: entry.id, value_id: entry.value_id, value_name: entry.value_name } : { id: entry.id, value_name: entry.value_name });
-  for (const [id, value] of Object.entries(own)) attributes.push({ id, value_name: value });
+  // null no catálogo: o dado do anúncio de origem não vale para este produto e fica de fora.
+  for (const [id, value] of Object.entries(own)) if (value != null) attributes.push({ id, value_name: value });
   const shipping = source.shipping || {};
   return {
     [userProduct ? "family_name" : "title"]: product.title,
