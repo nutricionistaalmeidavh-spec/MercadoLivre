@@ -2,6 +2,10 @@
   const SUPPORTED = ['{{saudacao}}', '{{cliente}}', '{{produto}}', '{{pedido}}', '{{link_produto}}'];
   const SHORTENER_HOSTS = new Set(['bit.ly', 'tinyurl.com', 't.co', 'cutt.ly', 'rebrand.ly', 'is.gd', 'goo.gl', 'shorturl.at']);
 
+  const LICENSE_PRODUCTS = [['', 'Não libera licença'], ['PDV', 'PDV ArtiSys'], ['OBRA', 'Obra na Mão'], ['OFICINA', 'ArtiSys Oficina'], ['ALMOXARIFADO', 'ArtiSys Almoxarifado'], ['PETSHOP', 'PetShop ArtiSys'], ['POSPDV', 'POSPDV ArtiSys'], ['MARKETPDV', 'MarketPDV'], ['LOJA_ROUPAS', 'Loja de Roupas ArtiSys'], ['NUTRIWAY', 'NutriWay']];
+  const LICENSE_PERIODS = [['', 'Escolha a validade'], ['lifetime', 'Vitalícia'], ['48m', '4 anos'], ['24m', '2 anos'], ['12m', '1 ano'], ['6m', '6 meses'], ['3m', '3 meses'], ['1m', '1 mês']];
+  const options = (list, selected) => list.map(([value, label]) => `<option value="${value}"${value === selected ? ' selected' : ''}>${label}</option>`).join('');
+
   function previewGreeting() {
     const parts = new Intl.DateTimeFormat('pt-BR', {
       timeZone: 'America/Sao_Paulo',
@@ -63,6 +67,15 @@
         <div style="font-size:12px;font-weight:800;margin-bottom:7px">Variáveis disponíveis</div>
         <div id="templateVariableButtons" style="display:flex;gap:6px;flex-wrap:wrap"></div>
       </div>
+      <div style="margin-top:14px">
+        <label for="detailLicenseProduct" style="display:block;font-size:12px;font-weight:800;margin-bottom:7px">Liberar licença quando o comprador enviar o e-mail</label>
+        <select id="detailLicenseProduct" style="width:100%;border:1px solid #c9d7cf;background:#fff;color:var(--ink);border-radius:13px;padding:13px 14px;font-size:16px">${options(LICENSE_PRODUCTS, item.rule?.license_product || '')}</select>
+        <div id="detailLicensePeriodField" style="margin-top:12px">
+          <label for="detailLicensePeriod" style="display:block;font-size:12px;font-weight:800;margin-bottom:7px">Validade da licença vendida neste anúncio</label>
+          <select id="detailLicensePeriod" style="width:100%;border:1px solid #c9d7cf;background:#fff;color:var(--ink);border-radius:13px;padding:13px 14px;font-size:16px">${options(LICENSE_PERIODS, item.rule?.license_period || '')}</select>
+          <div class="textarea-meta" style="margin-top:7px"><span>Peça o e-mail na mensagem. O agente lê a resposta, libera no painel e avisa o comprador.</span></div>
+        </div>
+      </div>
       <div style="margin-top:14px;background:#f6f8f6;border:1px solid var(--line);border-radius:14px;padding:13px">
         <div style="font-size:12px;font-weight:850">Prévia da mensagem</div>
         <div style="font-size:11px;color:var(--ink-soft);margin-top:4px">Simulação com comprador João e pedido 123456789.</div>
@@ -87,6 +100,9 @@
       buttons.appendChild(button);
     }
 
+    const syncLicense = () => { $('detailLicensePeriodField').hidden = !$('detailLicenseProduct').value; };
+    $('detailLicenseProduct').addEventListener('change', syncLicense);
+    syncLicense();
     $('detailProductLink').addEventListener('input', () => renderPreview(item));
     $('detailMessage').addEventListener('input', () => renderPreview(item));
     renderPreview(item);
@@ -121,6 +137,14 @@
       return;
     }
 
+    const licenseProduct = $('detailLicenseProduct')?.value || '';
+    const licensePeriod = licenseProduct ? $('detailLicensePeriod')?.value || '' : '';
+    if (licenseProduct && !licensePeriod) {
+      showNotice(target, 'Escolha a validade da licença deste anúncio.', 'warning');
+      $('detailLicensePeriod')?.focus();
+      return;
+    }
+
     setBusy(button, true, disable ? 'Desativando' : 'Salvando');
     try {
       const response = await api('/api/message-rules', {
@@ -131,6 +155,8 @@
           title: item.title,
           message,
           product_link: productLink,
+          license_product: licenseProduct,
+          license_period: licensePeriod,
           enabled
         })
       });

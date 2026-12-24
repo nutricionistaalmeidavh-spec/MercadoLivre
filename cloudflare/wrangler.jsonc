@@ -25,6 +25,13 @@
       "service": "obra-na-mao-comercial"
     }
   ],
+  // Avisa o dono quando uma venda precisa de atenção. O destino fica na variável ALERT_EMAIL_TO, no Cloudflare.
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "allowed_sender_addresses": ["contato@artisys.dev"]
+    }
+  ],
   "triggers": {
     "crons": ["* * * * *"]
   },

@@ -114,7 +114,66 @@ export function summarizePolicyFailure(response) {
   };
 }
 
+// Desde fevereiro de 2026, no Brasil, a mensagem vai para o agente do Mercado Livre, que repassa ao comprador.
+const MESSAGING_AGENT_ID_MLB = "3037675074";
+const DIRECT_CHAR_LIMIT = 350;
+// O action guide só vale para Mercado Envios 2. Venda sem esse envio (produto digital) e conversa
+// já aberta pelo comprador respondem com estas causas, e a própria API manda usar /messages.
+const DIRECT_CHANNEL_CAUSES = ["blocked_by_excepted_case", "blocked_by_conversation_use_message_api"];
+
+function usesDirectChannel(guide) {
+  if (!guide || guide.ok || ![400, 403].includes(Number(guide.status))) return false;
+  const body = JSON.stringify(guide.data || {});
+  return DIRECT_CHANNEL_CAUSES.some((cause) => body.includes(cause));
+}
+
+/** A mensageria aceita só Latin-1: troca a pontuação tipográfica e retira emojis. */
+export function toMessagingText(value) {
+  return String(value || "")
+    .replace(/[\u201C\u201D]/g, "\"")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/\u2026/g, "...")
+    .replace(/^[ \t]*[^\u0000-\u00FF]+[ \t]*:[ \t]*/gm, "")
+    .replace(/[^\u0000-\u00FF]/g, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/[ \t]+$/gm, "")
+    .trim();
+}
+
+function evaluateDirectText(text) {
+  const normalized = String(text || "").trim();
+  if (!normalized) return { allowed: false, reason: "EMPTY_MESSAGE" };
+  if (normalized.length > DIRECT_CHAR_LIMIT) return { allowed: false, reason: "MESSAGE_TOO_LONG", charLimit: DIRECT_CHAR_LIMIT };
+  return { allowed: true, reason: "DIRECT_ALLOWED", channel: "DIRECT", text: normalized, charLimit: DIRECT_CHAR_LIMIT };
+}
+
+/** Só escreve se a conversa estiver aberta e se o vendedor ainda não tiver respondido. */
+export function evaluateConversation(conversation, sellerId) {
+  if (conversation?.status === 404) return { allowed: true };
+  if (!conversation?.ok) return { allowed: false, reason: "CONVERSATION_UNAVAILABLE", details: summarizePolicyFailure(conversation) };
+  const state = conversation.data?.conversation_status || {};
+  if (String(state.status || "").toLowerCase() === "blocked") {
+    return { allowed: false, reason: "CONVERSATION_BLOCKED", details: { status: Number(conversation.status || 0), error: null, cause: state.substatus ? [String(state.substatus)] : null } };
+  }
+  const messages = Array.isArray(conversation.data?.messages) ? conversation.data.messages : [];
+  if (sellerId && messages.some((message) => String(message?.from?.user_id || "") === String(sellerId))) {
+    return { allowed: false, reason: "SELLER_ALREADY_WROTE" };
+  }
+  return { allowed: true };
+}
+
+function assertTemporaryFailure(response) {
+  const status = Number(response?.status || 0);
+  if (response?.ok || (status !== 429 && status < 500)) return;
+  const error = new Error("Mercado Livre indisponível ao consultar a mensageria.");
+  error.statusCode = status;
+  error.retryable = true;
+  throw error;
+}
+
 export function evaluateMessagePolicy({ guide, caps, text }) {
+  if (usesDirectChannel(guide)) return evaluateDirectText(text);
   if (!guide?.ok) return { allowed: false, reason: "ACTION_GUIDE_UNAVAILABLE", details: summarizePolicyFailure(guide) };
   if (!caps?.ok) return { allowed: false, reason: "CAPS_UNAVAILABLE", details: summarizePolicyFailure(caps) };
   const option = findOtherOption(guide.data);
@@ -128,6 +187,17 @@ export function evaluateMessagePolicy({ guide, caps, text }) {
   return { allowed: true, reason: "OTHER_ALLOWED", text: normalized, charLimit, capAvailable: cap };
 }
 
+/** Lê a conversa sem marcar as mensagens como lidas no Mercado Livre. */
+export async function fetchConversation(env, packId, sellerId) {
+  const token = await getValidToken(env, sellerId);
+  const conversation = await mlRequest(
+    `/messages/packs/${encodeURIComponent(packId)}/sellers/${encodeURIComponent(sellerId)}?tag=post_sale&limit=50&mark_as_read=false`,
+    token.access_token
+  );
+  assertTemporaryFailure(conversation);
+  return conversation;
+}
+
 export async function fetchMessagePolicy(env, packId, sellerId, text) {
   const token = await getValidToken(env, sellerId);
   const base = `/messages/action_guide/packs/${encodeURIComponent(packId)}`;
@@ -135,18 +205,32 @@ export async function fetchMessagePolicy(env, packId, sellerId, text) {
     mlRequest(`${base}?tag=post_sale`, token.access_token),
     mlRequest(`${base}/caps_available?tag=post_sale`, token.access_token)
   ]);
-  return evaluateMessagePolicy({ guide, caps, text });
+  assertTemporaryFailure(guide);
+  if (guide.ok) assertTemporaryFailure(caps);
+  const policy = evaluateMessagePolicy({ guide, caps, text: toMessagingText(text) });
+  if (!policy.allowed || policy.channel !== "DIRECT") return policy;
+
+  const conversation = await fetchConversation(env, packId, sellerId);
+  const open = evaluateConversation(conversation, sellerId);
+  return open.allowed ? policy : open;
 }
 
-export async function sendOtherMessage(env, { packId, sellerId, orderId, text, idempotencyKey, deliveryContext = null }) {
+/** channel: "DIRECT" para venda sem Mercado Envios 2; sem canal, usa a opção OTHER do action guide. */
+export async function sendPostSaleMessage(env, { packId, sellerId, orderId, text, idempotencyKey, deliveryContext = null, channel = null }) {
   const token = await getValidToken(env, sellerId);
+  const pack = encodeURIComponent(packId);
+  const direct = channel === "DIRECT";
   const response = await mlRequest(
-    `/messages/action_guide/packs/${encodeURIComponent(packId)}/option?tag=post_sale`,
+    direct
+      ? `/messages/packs/${pack}/sellers/${encodeURIComponent(sellerId)}?tag=post_sale`
+      : `/messages/action_guide/packs/${pack}/option?tag=post_sale`,
     token.access_token,
     {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ option_id: "OTHER", text })
+      body: JSON.stringify(direct
+        ? { from: { user_id: String(sellerId) }, to: { user_id: MESSAGING_AGENT_ID_MLB }, text }
+        : { option_id: "OTHER", text })
     }
   );
 
