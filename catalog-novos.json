@@ -142,7 +142,21 @@
     "category_query": "software nutricionista",
     "attribute_values_by_id": {
       "BRAND": "ArtiSys",
-      "MODEL": "NutriWay"
+      "MODEL": "NutriWay",
+      "DEVELOPER": "ArtiSys",
+      "OFFICE_SOFTWARE_NAME": "NutriWay",
+      "SOFTWARE_FUNCTIONS": "Agenda,Prontuário,Avaliação Nutricional,Planos Alimentares,Receitas",
+      "VERSION": null,
+      "WITH_UNLIMITED_LICENSE": null,
+      "LICENSE_TIME": null,
+      "EXPIRATION_DATE": null,
+      "DEVICES_SUPPORTED_NUMBER": null,
+      "PROCESSOR_SPEED_REQUIRED": null,
+      "RAM_REQUIRED": null,
+      "SELLER_PACKAGE_HEIGHT": null,
+      "SELLER_PACKAGE_LENGTH": null,
+      "SELLER_PACKAGE_WEIGHT": null,
+      "SELLER_PACKAGE_WIDTH": null
     },
     "attribute_values_by_name": {
       "Marca": "ArtiSys",

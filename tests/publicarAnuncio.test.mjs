@@ -13,7 +13,7 @@ async function scenario(t, { state = "PUBLISH", tags = ["user_product_seller"], 
   const raw = new DatabaseSync(":memory:"), calls = [], ml = { create, validate, description: "", items: {
     [SOURCE]: { id: SOURCE, seller_id: seller, title: "Antigo", status: "active", category_id: "MLB1", listing_type_id: "gold_pro", available_quantity: 50, price: 180.5, condition: "new", buying_mode: "buy_it_now", currency_id: "BRL",
       shipping: { mode: "not_specified", free_shipping: false }, sale_terms: [{ id: "WARRANTY_TYPE", value_id: "1", value_name: "Garantia do vendedor", name: "x" }],
-      attributes: sourceAttributes || [{ id: "BRAND", value_name: "ArtiSys" }, { id: "MODEL", value_name: "NutriDesk" }, { id: "SELLER_SKU", value_name: "OLD" }, { id: "FORMAT", value_id: "9", value_name: "Digital" }] } } };
+      attributes: sourceAttributes || [{ id: "BRAND", value_name: "ArtiSys" }, { id: "MODEL", value_name: "NutriDesk" }, { id: "SELLER_SKU", value_name: "OLD" }, { id: "WITH_UNLIMITED_LICENSE", value_id: "242085", value_name: "Sim" }, { id: "VERSION", value_name: "5.0.0" }, { id: "FORMAT", value_id: "9", value_name: "Digital" }] } } };
   for (const file of fs.readdirSync("cloudflare/migrations").sort()) raw.exec(fs.readFileSync(`cloudflare/migrations/${file}`, "utf8"));
   const statement = (sql, args = []) => ({ bind: (...v) => statement(sql, v), first: async () => raw.prepare(sql).get(...args) || null, all: async () => ({ results: raw.prepare(sql).all(...args) }), run: async () => ({ meta: { changes: raw.prepare(sql).run(...args).changes } }) });
   const env = { DB: { prepare: (sql) => statement(sql) }, TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
@@ -57,7 +57,9 @@ test("cria uma vez, copia a ficha sem o nome antigo, configura a licença e só 
   assert.equal(s.created().length, 1);
   const body = s.created()[0].body;
   assert.equal(body.family_name, product.title); assert.equal(body.title, undefined); assert.equal(body.listing_type_id, "gold_pro"); assert.equal(body.category_id, "MLB1"); assert.equal(body.pictures.length, 7);
-  assert.deepEqual(body.attributes, [{ id: "FORMAT", value_id: "9", value_name: "Digital" }, { id: "BRAND", value_name: "ArtiSys" }, { id: "MODEL", value_name: "NutriWay" }]);
+  const sheet = Object.fromEntries(body.attributes.map((entry) => [entry.id, entry.value_name]));
+  assert.deepEqual([sheet.FORMAT, sheet.BRAND, sheet.MODEL, sheet.OFFICE_SOFTWARE_NAME], ["Digital", "ArtiSys", "NutriWay", "NutriWay"]);
+  for (const id of ["SELLER_SKU", "WITH_UNLIMITED_LICENSE", "VERSION"]) assert.equal(id in sheet, false);
   assert.equal(s.ml.description, product.description);
   assert.deepEqual([s.rule().license_product, s.rule().license_period, s.rule().enabled, s.rule().message], ["NUTRIWAY", "lifetime", 1, "Informe seu e-mail"]);
   assert.equal(s.row().state, "DONE"); assert.equal(s.row().item_id, NEW); assert.equal(s.ml.items[SOURCE].status, "paused");
