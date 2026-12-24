@@ -11,6 +11,9 @@ const ACTIVE_TIMEOUT = 48 * 60 * 60_000;
 // Identificam o produto antigo ou são calculados pelo Mercado Livre: não vão para o anúncio novo.
 const SKIP_ATTRIBUTES = new Set(["SELLER_SKU", "GTIN", "ITEM_CONDITION"]);
 
+// O dono não anuncia licença com este termo: o Mercado Livre não aceita.
+const BANNED_TERMS = /vital[ií]ci/i;
+
 const temporary = (status) => status === 429 || status >= 500;
 const brief = (value) => JSON.stringify(value ?? null).slice(0, 3000);
 
@@ -86,6 +89,8 @@ async function createOrCheck(env, row, now) {
   const payload = buildFromSource(product, source, JSON.parse(row.picture_ids), { userProduct: (me.data?.tags || []).includes("user_product_seller") });
   const old = String(product.replaces_name || "").toLowerCase();
   if (old && JSON.stringify(payload).toLowerCase().includes(old)) return save(env, row, now, { state: "FAILED", result: `OLD_NAME_IN_PAYLOAD ${brief(payload.attributes)}` });
+
+  if (BANNED_TERMS.test(`${JSON.stringify(payload)} ${product.description}`)) return save(env, row, now, { state: "FAILED", result: "BANNED_TERM" });
 
   const check = await mlRequest("/items/validate", token, { ...JSON_POST, body: JSON.stringify(payload) });
   if (!check.ok && temporary(check.status)) throw new Error(`/items/validate ${check.status}`);

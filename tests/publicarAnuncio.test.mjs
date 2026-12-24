@@ -83,7 +83,7 @@ test("criação interrompida no meio pede conferência em vez de criar outro", a
   assert.equal(s.created().length, 0); assert.equal(s.row().state, "ATTENTION");
 });
 test("para antes de criar se a validação recusa, se o anúncio é de outro vendedor ou se sobra o nome antigo", async (t) => {
-  for (const [options, reason] of [[{ validate: 400 }, /^VALIDATE_400/], [{ seller: 999 }, /^SOURCE_NOT_OWNED/], [{ sourceAttributes: [{ id: "LINE", value_name: "NutriDesk Pro" }] }, /^OLD_NAME_IN_PAYLOAD/]]) {
+  for (const [options, reason] of [[{ validate: 400 }, /^VALIDATE_400/], [{ seller: 999 }, /^SOURCE_NOT_OWNED/], [{ sourceAttributes: [{ id: "LINE", value_name: "NutriDesk Pro" }] }, /^OLD_NAME_IN_PAYLOAD/], [{ sourceAttributes: [{ id: "LICENSE", value_name: "Vitalícia" }] }, /^BANNED_TERM/]]) {
     const s = await scenario(t, options); await s.run(2);
     assert.equal(s.created().length, 0); assert.equal(s.row().state, "FAILED"); assert.match(s.row().result, reason);
   }
@@ -95,5 +95,6 @@ test("falha passageira na validação volta a tentar", async (t) => {
   assert.equal(s.row().state, "DONE"); assert.equal(s.calls.filter((c) => c.path === "/pictures/items/upload").length, 7);
 });
 test("título cabe em 60 caracteres e a descrição é texto puro", () => {
+  assert.doesNotMatch(JSON.stringify(product), /vital[ií]ci|@|whatsapp|telefone/i);
   assert.ok(product.title.length <= 60); assert.doesNotMatch(product.description, /<|https?:|[\u{1F300}-\u{1FAFF}]/u);
 });
