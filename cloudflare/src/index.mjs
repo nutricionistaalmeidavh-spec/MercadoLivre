@@ -1,3 +1,4 @@
+import { runMercadoPagoProbe } from "./mercadopago-probe.mjs";
 import { decryptJson, encryptJson, randomBase64Url, sha256Base64Url, timingSafeSecretEqual } from "./crypto.mjs";
 import { drainQueue } from "./automation.mjs";
 import { processDueLicenseRequests } from "./license-release.mjs";
@@ -337,6 +338,7 @@ export default {
 
   async scheduled(_controller, env, ctx) {
     ctx.waitUntil(drainQueue(env, 25).then(() => processDueLicenseRequests(env)));
+    ctx.waitUntil(runMercadoPagoProbe(env).catch((error) => console.error("mercadopago_probe_failed", { message: String(error?.message || error).slice(0, 160) })));
     ctx.waitUntil(runListingCommands(env).catch((error) => console.error("listing_command_failed", { message: String(error?.message || error).slice(0, 160) })));
     ctx.waitUntil(runListingPublications(env).catch((error) => console.error("listing_publication_failed", { message: String(error?.message || error).slice(0, 160) })));
     ctx.waitUntil(runListingReviews(env).catch((error) => console.error("listing_review_failed", { message: String(error?.message || error).slice(0, 160) })));
