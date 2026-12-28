@@ -119,7 +119,7 @@ const MESSAGING_AGENT_ID_MLB = "3037675074";
 const DIRECT_CHAR_LIMIT = 350;
 // O action guide só vale para Mercado Envios 2. Venda sem esse envio (produto digital) e conversa
 // já aberta pelo comprador respondem com estas causas, e a própria API manda usar /messages.
-const DIRECT_CHANNEL_CAUSES = ["blocked_by_excepted_case", "blocked_by_conversation_use_message_api"];
+const DIRECT_CHANNEL_CAUSES = ["blocked_by_excepted_case", "blocked_by_conversation_use_message_api", "shipment_invalid_to_action_guide"];
 
 function usesDirectChannel(guide) {
   if (!guide || guide.ok || ![400, 403].includes(Number(guide.status))) return false;
