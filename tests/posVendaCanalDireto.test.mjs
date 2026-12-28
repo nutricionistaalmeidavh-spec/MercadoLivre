@@ -120,3 +120,10 @@ test("instabilidade tenta de novo e envia; se não voltar, avisa", async (t) => 
 test("texto vai sem emoji nem aspas tipográficas, que a mensageria não aceita", () => {
   assert.equal(toMessagingText("Olá! 😊 Obrigado! ❤️\n\n📥: https://x.com/a\n“link“ — ok…"), "Olá! Obrigado!\n\nhttps://x.com/a\n\"link\" - ok...");
 });
+
+test("envio que o action guide não reconhece (venda de 28/12/2026) sai pelo canal comum", async (t) => {
+  const s = await scenario(t, { guide: [403, { error: "shipment is not valid.", cause: ["shipment_invalid_to_action_guide"] }] });
+  assert.equal((await s.run()).sent, true);
+  assert.equal(s.sent.length, 1);
+  assert.equal(s.sent[0].pathname, `/messages/packs/555/sellers/${SELLER}`);
+});
