@@ -38,10 +38,10 @@ async function sign(jwk, content) {
   return btoa(String.fromCharCode(...signature)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-async function releaseAtCentral(env, { orderId, product, email, expiresOn }) {
+async function releaseAtCentral(env, { orderId, source = "ml", product, email, expiresOn }) {
   let jwk;
   try { jwk = JSON.parse(env.LICENSE_AGENT_SIGNING_JWK || ""); } catch { return attention("SIGNING_KEY_MISSING"); }
-  const body = JSON.stringify({ orderRef: `ml-${orderId}`, product, email, ...(expiresOn ? { expiresOn } : { lifetime: true }) });
+  const body = JSON.stringify({ orderRef: `${source}-${orderId}`, product, email, ...(expiresOn ? { expiresOn } : { lifetime: true }) });
   const timestamp = String(Date.now());
   let response;
   try {
@@ -62,7 +62,7 @@ async function releaseAtCentral(env, { orderId, product, email, expiresOn }) {
   return result.delivery?.status === "sent" ? { released: true, licenseId: String(result.licenseId || "") } : retry("EMAIL_NOT_SENT");
 }
 
-async function releaseAtObra(env, { orderId, email, expiresOn, buyerName }) {
+async function releaseAtObra(env, { orderId, source = "ml", email, expiresOn, buyerName }) {
   const secret = String(env.OBRA_LICENSE_CENTER_WRITE_SECRET || "").trim();
   if (!env.OBRA_LICENSING?.fetch || !secret) return attention("OBRA_LICENSING_MISSING");
   let response;
@@ -71,7 +71,7 @@ async function releaseAtObra(env, { orderId, email, expiresOn, buyerName }) {
       method: "POST",
       headers: { "content-type": "application/json", "x-artisys-license-center-write-secret": secret },
       body: JSON.stringify({
-        name: `${buyerName || "Cliente"} (ML ${orderId})`,
+        name: `${buyerName || "Cliente"} (${source === "web" ? "Site" : "ML"} ${source === "web" ? orderId.slice(0, 8) : orderId})`,
         adminEmail: email,
         plan: expiresOn ? "manual" : "lifetime-manual",
         ...(expiresOn ? { expiresAt: expiresOn } : { lifetime: true }),
@@ -90,6 +90,7 @@ async function releaseAtObra(env, { orderId, email, expiresOn, buyerName }) {
   return result.delivery?.status === "sent" ? { released: true, licenseId: String(result.license.id) } : { ...attention("EMAIL_NOT_SENT"), licenseId: String(result.license.id) };
 }
 
+/** request.source: "ml" (padrão) ou "web", para vendas do site. */
 export function releaseLicense(env, request) {
   const expiresOn = expiryDate(request.period);
   return request.product === "OBRA" ? releaseAtObra(env, { ...request, expiresOn }) : releaseAtCentral(env, { ...request, expiresOn });
