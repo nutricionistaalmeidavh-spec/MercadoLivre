@@ -2,6 +2,7 @@ import baseWorker from "./site-catalog-index.mjs";
 import { decryptJson } from "./crypto.mjs";
 import { listSellers } from './repository.mjs';
 import { syncCommerceOrder } from './commerce-bridge.mjs';
+import { handleSiteSales } from "./site-sales.mjs";
 import { handleLicenseCenterApi, proxyLicenseCenterRead, proxyLicenseCenterWrite, serveLicenseCenterPage } from "./license-center.mjs";
 
 const ADMIN_COOKIE = "artisys_admin";
@@ -99,6 +100,9 @@ async function handleLicenseCenter(request, env) {
   if(!writeTarget)return json({error:"not_found"},404);
   return proxyLicenseCenterWrite(request,env,writeTarget);
 }
+
+// Entrypoint interno, acessível somente por service binding de outro Worker da mesma conta.
+export const vendasSite = { fetch: (request, env) => handleSiteSales(request, env) };
 
 export default {
   async fetch(request, env, ctx) {
