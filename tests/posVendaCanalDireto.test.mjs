@@ -34,7 +34,7 @@ async function scenario(t, { message = "Obrigado pela compra! Informe seu e-mail
     const { pathname, searchParams } = new URL(url);
     let answer;
     if (pathname.startsWith("/orders/")) answer = [200, { id: 555, pack_id: null, status: "paid", seller: { id: Number(SELLER) }, buyer: { id: 9, nickname: "CLIENTE" }, payments: [{ status: "approved" }], order_items: [{ item: { id: "MLB1" } }] }];
-    else if (options.method === "POST") { sent.push({ pathname, tag: searchParams.get("tag"), body: JSON.parse(options.body) }); answer = answers.post; }
+    else if (options.method === "POST") { sent.push({ pathname, tag: searchParams.get("tag"), body: JSON.parse(options.body) }); answer = typeof answers.post === "function" ? answers.post(sent.at(-1).body) : answers.post; }
     else if (pathname.endsWith("/caps_available")) answer = answers.caps;
     else if (pathname.includes("/action_guide/")) answer = answers.guide;
     else { assert.equal(searchParams.get("mark_as_read"), "false"); answer = answers.conversation; }
@@ -126,4 +126,25 @@ test("envio que o action guide não reconhece (venda de 28/12/2026) sai pelo can
   assert.equal((await s.run()).sent, true);
   assert.equal(s.sent.length, 1);
   assert.equal(s.sent[0].pathname, `/messages/packs/555/sellers/${SELLER}`);
+});
+
+const agentRefused = (body) => body.to.user_id === "3037675074"
+  ? [400, { status_code: 400, code: "bad_request", message: `to_user_id 3037675074 does not belong to pack /packs/555/sellers/${SELLER}`, stacktrace: null }]
+  : [201, { id: "msg-2", status: "available" }];
+
+test("conversa sem o agente do Mercado Livre (vendas de 29 e 30/12/2026) vai direto para o comprador", async (t) => {
+  const s = await scenario(t, { post: agentRefused });
+  await Promise.all([s.run(), s.run()]);
+  await s.run();
+  assert.deepEqual(s.sent.map(({ body }) => body.to.user_id), ["3037675074", "9"]);
+  assert.equal(s.sent[1].body.text, s.sent[0].body.text);
+  assert.equal(s.state().state, "SENT");
+  assert.deepEqual(s.alerts(), []);
+});
+
+test("outra recusa não reenvia para o comprador", async (t) => {
+  const s = await scenario(t, { post: [400, { status_code: 400, message: "The message content is too long" }] });
+  await assert.rejects(s.run());
+  assert.equal(s.sent.length, 1);
+  assert.equal(s.state().state, "FAILED");
 });
