@@ -215,24 +215,34 @@ export async function fetchMessagePolicy(env, packId, sellerId, text) {
   return open.allowed ? policy : open;
 }
 
+/** Venda que não passa pelo agente do Mercado Livre: a API recusa o agente como destinatário e nada é entregue. */
+function agentNotInConversation(response) {
+  if (Number(response?.status) !== 400) return false;
+  return new RegExp(`to_user_id ${MESSAGING_AGENT_ID_MLB} does not belong to pack`, "i").test(JSON.stringify(response.data || {}));
+}
+
 /** channel: "DIRECT" para venda sem Mercado Envios 2; sem canal, usa a opção OTHER do action guide. */
 export async function sendPostSaleMessage(env, { packId, sellerId, orderId, text, idempotencyKey, deliveryContext = null, channel = null }) {
   const token = await getValidToken(env, sellerId);
   const pack = encodeURIComponent(packId);
   const direct = channel === "DIRECT";
-  const response = await mlRequest(
-    direct
-      ? `/messages/packs/${pack}/sellers/${encodeURIComponent(sellerId)}?tag=post_sale`
-      : `/messages/action_guide/packs/${pack}/option?tag=post_sale`,
-    token.access_token,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(direct
-        ? { from: { user_id: String(sellerId) }, to: { user_id: MESSAGING_AGENT_ID_MLB }, text }
-        : { option_id: "OTHER", text })
-    }
+  const post = (path, body) => mlRequest(path, token.access_token, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const postDirect = (recipientId) => post(
+    `/messages/packs/${pack}/sellers/${encodeURIComponent(sellerId)}?tag=post_sale`,
+    { from: { user_id: String(sellerId) }, to: { user_id: String(recipientId) }, text }
   );
+
+  let response = direct
+    ? await postDirect(MESSAGING_AGENT_ID_MLB)
+    : await post(`/messages/action_guide/packs/${pack}/option?tag=post_sale`, { option_id: "OTHER", text });
+  if (direct && agentNotInConversation(response)) {
+    const { buyerId } = await fetchOrder(env, orderId, sellerId);
+    if (buyerId) response = await postDirect(buyerId);
+  }
 
   const moderationStatus = String(response.data?.status || response.data?.message_status || "").toLowerCase();
   const moderated = ["moderated", "rejected", "blocked"].includes(moderationStatus);
