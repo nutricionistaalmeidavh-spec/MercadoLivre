@@ -6,6 +6,7 @@ import { enqueueWebhook, listSellers, queueStats, saveToken } from "./repository
 import { handlePublisherApi } from "./publisher.mjs";
 import { handleMessageRulesApi, syncListings } from "./message-rules.mjs";
 import { runListingCommands } from "./listing-commands.mjs";
+import { runBuyerReplies } from "./buyer-replies.mjs";
 import { runListingPublications } from "./listing-publications.mjs";
 import { runListingReviews } from "./listing-reviews.mjs";
 import { runListingUpdates } from "./listing-updates.mjs";
@@ -340,6 +341,7 @@ export default {
     ctx.waitUntil(drainQueue(env, 25).then(() => processDueLicenseRequests(env)));
     ctx.waitUntil(runMercadoPagoProbe(env).catch((error) => console.error("mercadopago_probe_failed", { message: String(error?.message || error).slice(0, 160) })));
     ctx.waitUntil(runListingCommands(env).catch((error) => console.error("listing_command_failed", { message: String(error?.message || error).slice(0, 160) })));
+    ctx.waitUntil(runBuyerReplies(env).catch((error) => console.error("buyer_reply_failed", { message: String(error?.message || error).slice(0, 160) })));
     ctx.waitUntil(runListingPublications(env).catch((error) => console.error("listing_publication_failed", { message: String(error?.message || error).slice(0, 160) })));
     ctx.waitUntil(runListingReviews(env).catch((error) => console.error("listing_review_failed", { message: String(error?.message || error).slice(0, 160) })));
     ctx.waitUntil(runListingUpdates(env).catch((error) => console.error("listing_update_failed", { message: String(error?.message || error).slice(0, 160) })));
