@@ -12,6 +12,8 @@ import { runListingUpdates } from "./listing-updates.mjs";
 import { runListingClips } from "./listing-clips.mjs";
 import { handleOrdersApi } from "./orders.mjs";
 import { handleTodayApi } from "./today.mjs";
+import { handleOrderLicenseApi } from "./order-license.mjs";
+import { STEP_COOKIE, allowAttempt, handlePasskeys, hasRecentStep, stepCookie } from "./passkeys.mjs";
 import { handlePromotionsApi } from "./promotions.mjs";
 import { handleOperationsApi } from "./operations.mjs";
 
@@ -60,12 +62,30 @@ async function resolveSellerId(env) {
   throw new Error("Há mais de um seller conectado. Selecione o seller antes de usar esta operação.");
 }
 
+async function newSessionCookie(env) {
+  return cookieHeader(ADMIN_COOKIE, await encryptJson({ ok: true, exp: Date.now() + 7 * 864e5 }, env.ADMIN_SESSION_SECRET), 7 * 86400);
+}
+
+/** Emitir ou reenviar licença pede Face ID ou senha de novo: sessão aberta sozinha não basta. */
+async function requireStep(request, env) {
+  const cookies = parseCookies(request);
+  return (await hasRecentStep(env, cookies[STEP_COOKIE], cookies[ADMIN_COOKIE])) ? null : json({ error: "Confirme que é você para continuar.", confirm: true }, 428);
+}
+
+async function handleOrderLicense(request, env) {
+  const denied = await requireAdmin(request, env) || (request.method === "GET" ? null : await requireStep(request, env));
+  if (denied) return denied;
+  const result = await handleOrderLicenseApi(env, request, await resolveSellerId(env));
+  return result?.error ? json({ error: result.error }, result.status || 400) : json(result);
+}
+
 async function handleAuth(request, env) {
   const url = new URL(request.url);
   const op = url.searchParams.get("op");
   if (op === "status") return json({ authenticated: await isAdmin(request, env) });
 
   if (op === "login" && request.method === "POST") {
+    if (!await allowAttempt(env, request, "password")) return json({ error: "Muitas tentativas. Aguarde um minuto." }, 429);
     const body = await request.json().catch(() => ({}));
     if (!env.ADMIN_PASSWORD || !env.ADMIN_SESSION_SECRET) {
       return json({ error: "ADMIN_PASSWORD/ADMIN_SESSION_SECRET não configurados no Cloudflare." }, 500);
@@ -73,8 +93,15 @@ async function handleAuth(request, env) {
     if (!(await timingSafeSecretEqual(body.password, env.ADMIN_PASSWORD))) {
       return json({ error: "Senha incorreta." }, 403);
     }
-    const session = await encryptJson({ ok: true, exp: Date.now() + 7 * 864e5 }, env.ADMIN_SESSION_SECRET);
-    return json({ ok: true }, 200, { "set-cookie": cookieHeader(ADMIN_COOKIE, session, 7 * 86400) });
+    return json({ ok: true }, 200, { "set-cookie": await newSessionCookie(env) });
+  }
+
+  if (op === "confirm" && request.method === "POST") {
+    if (!await isAdmin(request, env)) return json({ error: "Acesso administrativo necessário." }, 401);
+    if (!await allowAttempt(env, request, "password")) return json({ error: "Muitas tentativas. Aguarde um minuto." }, 429);
+    const body = await request.json().catch(() => ({}));
+    if (!(await timingSafeSecretEqual(body.password, env.ADMIN_PASSWORD))) return json({ error: "Senha incorreta." }, 403);
+    return json({ ok: true }, 200, { "set-cookie": await stepCookie(env, parseCookies(request)[ADMIN_COOKIE]) });
   }
 
   if (op === "logout" && request.method === "POST") {
@@ -328,6 +355,10 @@ export default {
       if (url.pathname === "/system" || url.pathname === "/system/") return await serveSystem(request, env);
       if (url.pathname === "/publisher" || url.pathname === "/publisher/") return await servePublisher(request, env);
       if (url.pathname === "/api/auth") return await handleAuth(request, env);
+      if (url.pathname.startsWith("/api/passkeys/")) {
+        return await handlePasskeys(request, env, { action: url.pathname.slice("/api/passkeys/".length), sessionToken: await isAdmin(request, env) ? parseCookies(request)[ADMIN_COOKIE] : null, stepToken: parseCookies(request)[STEP_COOKIE], newSession: () => newSessionCookie(env) });
+      }
+      if (url.pathname === "/api/order-license") return await handleOrderLicense(request, env);
       if (url.pathname === "/api/oauth") return await handleOAuth(request, env);
       if (url.pathname === "/api/ml") return await handleMl(request, env);
       if (url.pathname === "/api/message-rules") return await handleMessageRules(request, env);

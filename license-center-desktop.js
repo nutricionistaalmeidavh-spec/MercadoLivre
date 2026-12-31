@@ -16,7 +16,7 @@
     const [label, tone] = SITUATIONS[item.situation] || [item.situation, ''];
     const origin = String(item.orderRef || '').startsWith('ml-') ? `Agente Mercado Livre · pedido ${item.orderRef.slice(3)}` : item.orderRef ? 'Venda do site' : '';
     const use = item.activatedAt ? `Ativada em ${day(item.activatedAt)} · ${item.devices} computador${item.devices === 1 ? '' : 'es'} · último acesso ${day(item.lastSeenAt)}` : `Liberada em ${day(item.createdAt)}`;
-    return `<article class="desktop-license"><div class="desktop-license-top"><strong>${esc(item.email)}</strong><span class="pill ${tone}">${esc(label)}</span></div><div>${esc(PRODUCTS[item.product] || item.product)}${item.trial ? ' · avaliação' : ''} · ${item.expiresAt ? `vale até ${day(item.expiresAt)}` : 'vitalícia'}</div><div class="muted">${esc(use)}</div>${origin ? `<div class="muted">${esc(origin)}</div>` : ''}</article>`;
+    return `<article class="desktop-license"><div class="desktop-license-top"><strong>${esc(item.email)}</strong><span class="pill ${tone}">${esc(label)}</span></div><div>${esc(PRODUCTS[item.product] || item.product)}${item.trial ? ' · avaliação' : ''} · ${item.expiresAt ? `vale até ${day(item.expiresAt)}` : 'vitalícia'}</div><div class="muted">${esc(use)}</div>${origin ? `<div class="muted">${esc(origin)}</div>` : ''}${['active', 'waiting'].includes(item.situation) && item.product !== 'PDV_NEXUS_2' ? `<div><button class="btn" type="button" data-resend="${esc(item.id)}" data-email="${esc(item.email)}">Reenviar código</button></div>` : ''}</article>`;
   }
 
   async function load(append = false) {
@@ -42,6 +42,14 @@
       if (!append) { list.innerHTML = ''; more.hidden = true; }
     } finally { if (current === request) more.disabled = false; }
   }
+
+  list.addEventListener('click', async event => {
+    const button = event.target.closest('[data-resend]'); if (!button) return;
+    try {
+      const result = await ArtisysSecurity.resend(button.dataset.resend, null, button.dataset.email);
+      if (result) meta.textContent = result.message;
+    } catch (error) { meta.textContent = error.message; }
+  });
 
   let timer;
   form.addEventListener('submit', event => { event.preventDefault(); load(); });

@@ -64,6 +64,17 @@ export async function listCentralLicenses(env, { q = "", product = "", status = 
   return data;
 }
 
+/** O destino é sempre o e-mail gravado na licença; daqui só vai o identificador. */
+export async function resendCentralLicense(env, licenseId) {
+  let jwk;
+  try { jwk = JSON.parse(env.LICENSE_AGENT_SIGNING_JWK || ""); } catch { return { sent: false, reason: "signing_key_missing" }; }
+  try {
+    const response = await postSigned(`${CENTRAL_LICENSES_URL}/resend`, jwk, JSON.stringify({ action: "licenses.resend", licenseId: String(licenseId) }));
+    const data = await response.json().catch(() => ({}));
+    return response.ok && data.delivery?.status === "sent" ? { sent: true } : { sent: false, reason: String(data.error || "email_not_sent") };
+  } catch { return { sent: false, reason: "central_unreachable" }; }
+}
+
 async function releaseAtCentral(env, { orderId, source = "ml", product, email, expiresOn }) {
   let jwk;
   try { jwk = JSON.parse(env.LICENSE_AGENT_SIGNING_JWK || ""); } catch { return attention("SIGNING_KEY_MISSING"); }
