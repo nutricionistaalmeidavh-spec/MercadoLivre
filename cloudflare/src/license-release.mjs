@@ -180,3 +180,41 @@ export async function processDueLicenseRequests(env, max = 5) {
   }
   return results;
 }
+
+/**
+ * Liberação pedida pelo dono no painel. Usa a mesma trava e o mesmo número de pedido do agente:
+ * se os dois agirem juntos, só um libera, e repetir não cria outra licença na Central.
+ */
+export async function releaseByOwner(env, { order, sellerId, rule, previous, email, notify }) {
+  const now = Date.now();
+  const orderId = String(order.orderId);
+  const claimed = previous
+    ? await env.DB.prepare("UPDATE license_requests SET state='RELEASING', email=?, product=?, period=?, updated_at=? WHERE order_id=? AND state=? AND license_id IS NULL").bind(email, rule.license_product, rule.license_period, now, orderId, previous.state).run()
+    : await env.DB.prepare("INSERT OR IGNORE INTO license_requests (order_id, seller_id, conversation_id, item_id, product, period, state, email, next_check_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'RELEASING', ?, ?, ?, ?)").bind(orderId, String(sellerId), String(order.packId || orderId), String(rule.item_id), rule.license_product, rule.license_period, email, now, now, now).run();
+  if (Number(claimed.meta?.changes || 0) !== 1) return { released: false, reason: "IN_PROGRESS" };
+
+  const request = await env.DB.prepare("SELECT * FROM license_requests WHERE order_id=?").bind(orderId).first();
+  const result = await releaseLicense(env, { orderId, product: request.product, period: request.period, email, buyerName: order.buyerFirstName || order.buyerNickname });
+  if (!result.released) {
+    // Volta ao que era: quem estava esperando e-mail continua com o agente, e o resto continua com o dono.
+    // O Obra não reconhece pedido repetido, então a dúvida fica registrada para ninguém insistir.
+    const doubtful = request.product === "OBRA" && (result.licenseId || result.reason === "OBRA_NOT_CONFIRMED");
+    if (doubtful) await update(env, orderId, { state: "NEEDS_ATTENTION", reason: "OBRA_NOT_CONFIRMED", license_id: result.licenseId || null });
+    else if (previous) await update(env, orderId, { state: previous.state, reason: previous.reason, email: previous.email });
+    else await env.DB.prepare("DELETE FROM license_requests WHERE order_id=? AND state='RELEASING' AND license_id IS NULL").bind(orderId).run();
+    await audit(env, request, "license.not_released", { by: "owner", reason: result.reason });
+    return { released: false, reason: result.reason };
+  }
+
+  await update(env, orderId, { state: "RELEASED", reason: null, license_id: result.licenseId, attempts: 0, next_check_at: now + CHECK_EVERY });
+  await audit(env, request, "license.released", { by: "owner", license_id: result.licenseId, email: maskEmail(email) });
+  // Sem isto, um aviso novo do Mercado Livre faria o agente pedir o e-mail de quem já recebeu.
+  await env.DB.prepare("UPDATE automation_runs SET state='SKIPPED', reason='RELEASED_BY_OWNER', updated_at=? WHERE order_id=? AND state NOT IN ('SENT', 'SENDING')").bind(Date.now(), orderId).run();
+  await env.DB.prepare("UPDATE alerts SET status='dismissed', dismissed_at=?, dismissed_by='admin', dismiss_reason='released_by_owner', updated_at=? WHERE entity_kind='order' AND entity_id=? AND status='active'").bind(Date.now(), Date.now(), orderId).run();
+  if (!notify) {
+    await update(env, orderId, { state: "DONE" });
+    return { released: true };
+  }
+  const told = await notifyBuyer(env, { ...request, state: "RELEASED", license_id: result.licenseId, attempts: MAX_ATTEMPTS });
+  return { released: true, notified: told.state === "DONE" };
+}

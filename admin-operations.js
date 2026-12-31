@@ -163,13 +163,42 @@
     list.querySelectorAll('[data-order-id]').forEach(btn => btn.addEventListener('click', () => openOrder(btn.dataset.orderId)));
   }
 
+  async function loadOrderLicense(id) {
+    const box = document.getElementById('orderLicense'); if (!box) return;
+    try {
+      const info = await api(`/api/order-license?order_id=${encodeURIComponent(id)}`);
+      if (!box.isConnected) return;
+      const what = info.product ? `${info.product}, ${info.period}` : '';
+      box.innerHTML = `<h2 style="margin:0 0 8px;font-size:17px">Licença</h2>${what ? `<p class="page-copy" style="margin-top:0">${e(what)}</p>` : ''}` + (info.can_release
+        ? `<form id="releaseForm" novalidate><div class="ops-field"><label for="releaseEmail">E-mail do comprador</label><input id="releaseEmail" type="email" inputmode="email" autocomplete="off" autocapitalize="none" placeholder="cliente@empresa.com"></div><label style="display:flex;gap:9px;align-items:center;margin:12px 0;font-size:14px"><input id="releaseNotify" type="checkbox" checked style="width:20px;height:20px"> Avisar no chat do Mercado Livre</label><button class="btn btn-primary btn-block" type="submit">Liberar licença</button></form>`
+        : `<p class="page-copy">${e(info.blocked)}</p>${info.license_id ? '<button id="resendCode" class="btn btn-secondary btn-block" style="margin-top:10px" type="button">Reenviar código por e-mail</button>' : ''}`) + '<div id="licenseMsg" aria-live="polite"></div>';
+      const done = async result => {
+        if (!result) return;
+        await openOrder(id);
+        const msg = document.getElementById('orderLicenseDone'); if (msg) showNotice(msg, result.message, 'success');
+      };
+      const fail = err => showNotice(document.getElementById('licenseMsg'), err.message, 'error');
+      document.getElementById('resendCode')?.addEventListener('click', () => ArtisysSecurity.resend(info.license_id, id, 'o e-mail da licença').then(done).catch(fail));
+      document.getElementById('releaseForm')?.addEventListener('submit', ev => {
+        ev.preventDefault();
+        const email = document.getElementById('releaseEmail').value.trim(), notify = document.getElementById('releaseNotify').checked;
+        if (!email.includes('@')) return fail(new Error('Informe o e-mail do comprador.'));
+        ArtisysSecurity.confirmAndRun({
+          title: 'Liberar esta licença?', button: 'Liberar licença',
+          description: `${what}, para ${email}. O código e a instalação vão por e-mail${notify ? ', e o comprador é avisado no chat' : ''}.`,
+          run: () => ArtisysSecurity.send('/api/order-license', { action: 'release', order_id: id, email, notify })
+        }).then(done).catch(fail);
+      });
+    } catch (err) { box.innerHTML = `<h2 style="margin:0 0 8px;font-size:17px">Licença</h2><p class="page-copy">${e(err.message)}</p>`; }
+  }
+
   async function openOrder(id) {
     const listPage = document.getElementById('ordersListPage'); const detail = document.getElementById('orderDetailPage');
     if (!listPage || !detail) return;
     listPage.classList.add('hidden'); detail.classList.remove('hidden'); detail.innerHTML = '<div class="ops-skeleton"></div>';
     const u = new URL(location.href); u.searchParams.set('order', id); history.replaceState(null,'',u);
     try {
-      const data = await api(`/api/orders?order_id=${encodeURIComponent(id)}`); ops.orderDetail = data; renderOrderDetail(data);
+      const data = await api(`/api/orders?order_id=${encodeURIComponent(id)}`); ops.orderDetail = data; renderOrderDetail(data); loadOrderLicense(id);
     } catch (err) { detail.innerHTML = `<div class="notice notice-error">${e(err.message)}</div><button id="orderBackError" class="btn btn-secondary" style="margin-top:12px" type="button">Voltar</button>`; document.getElementById('orderBackError')?.addEventListener('click', closeOrder); }
   }
 
@@ -184,7 +213,7 @@
       ...(data.license?[{t:`Licença: ${(LICENSE_LABELS[data.license.state]||[data.license.state])[0]}`,c:`${data.license.product}${data.license.reason?` · ${data.license.reason}`:''} · ${new Date(data.license.updated_at).toLocaleString('pt-BR')}`}]:[]),
       ...attempts.slice(0,5).map(a=>({t:`Tentativa de mensagem: ${a.status}`,c:`${a.http_status?`HTTP ${a.http_status} · `:''}${new Date(a.created_at).toLocaleString('pt-BR')}`}))
     ];
-    detail.innerHTML = `<div class="ops-back"><button id="orderBack" class="back-btn" type="button" aria-label="Voltar para pedidos"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m15 18-6-6 6-6"/></svg></button><div><div class="eyebrow">Pedido</div><div class="order-id">${e(o.id)}</div></div></div><div class="ops-detail"><section class="detail-hero"><div class="order-top"><div><h1 class="detail-title" style="margin:0">${e(itemTitle(first.item_id,first.title)||'Pedido')}</h1><div class="listing-meta"><span class="pill ${o.status==='paid'?'pill-success':'pill-neutral'}">${e(statusText(o.status))}</span>${automationPill(data.automation, data.license)}</div></div><div class="order-value">${e(fmtMoney(o.total_amount,o.currency_id))}</div></div></section><section class="section-card"><h2 style="margin:0 0 12px;font-size:17px">Resumo</h2><div class="kv-grid"><div class="kv"><div class="kv-label">Comprador</div><div class="kv-value">${e(o.buyer?.nickname||'—')}</div></div><div class="kv"><div class="kv-label">Pack</div><div class="kv-value">${e(o.pack_id||'—')}</div></div><div class="kv"><div class="kv-label">Criado</div><div class="kv-value">${e(dateTime(o.date_created))}</div></div><div class="kv"><div class="kv-label">Pago</div><div class="kv-value">${e(fmtMoney(o.paid_amount,o.currency_id))}</div></div></div></section><section class="section-card"><h2 style="margin:0 0 14px;font-size:17px">Linha do tempo</h2><div class="timeline">${timeline.map(x=>`<div class="timeline-row"><span class="timeline-dot"></span><div><div class="timeline-title">${e(x.t)}</div><div class="timeline-copy">${e(x.c)}</div></div></div>`).join('')}</div></section></div>`;
+    detail.innerHTML = `<div class="ops-back"><button id="orderBack" class="back-btn" type="button" aria-label="Voltar para pedidos"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m15 18-6-6 6-6"/></svg></button><div><div class="eyebrow">Pedido</div><div class="order-id">${e(o.id)}</div></div></div><div class="ops-detail"><section class="detail-hero"><div class="order-top"><div><h1 class="detail-title" style="margin:0">${e(itemTitle(first.item_id,first.title)||'Pedido')}</h1><div class="listing-meta"><span class="pill ${o.status==='paid'?'pill-success':'pill-neutral'}">${e(statusText(o.status))}</span>${automationPill(data.automation, data.license)}</div></div><div class="order-value">${e(fmtMoney(o.total_amount,o.currency_id))}</div></div></section><section class="section-card"><h2 style="margin:0 0 12px;font-size:17px">Resumo</h2><div class="kv-grid"><div class="kv"><div class="kv-label">Comprador</div><div class="kv-value">${e(o.buyer?.nickname||'—')}</div></div><div class="kv"><div class="kv-label">Pack</div><div class="kv-value">${e(o.pack_id||'—')}</div></div><div class="kv"><div class="kv-label">Criado</div><div class="kv-value">${e(dateTime(o.date_created))}</div></div><div class="kv"><div class="kv-label">Pago</div><div class="kv-value">${e(fmtMoney(o.paid_amount,o.currency_id))}</div></div></div></section><div id="orderLicenseDone" aria-live="polite"></div><section id="orderLicense" class="section-card"><h2 style="margin:0 0 8px;font-size:17px">Licença</h2><p class="page-copy">Carregando…</p></section><section class="section-card"><h2 style="margin:0 0 14px;font-size:17px">Linha do tempo</h2><div class="timeline">${timeline.map(x=>`<div class="timeline-row"><span class="timeline-dot"></span><div><div class="timeline-title">${e(x.t)}</div><div class="timeline-copy">${e(x.c)}</div></div></div>`).join('')}</div></section></div>`;
     document.getElementById('orderBack')?.addEventListener('click', closeOrder);
   }
 
@@ -265,6 +294,10 @@
   }
 
   function bind() {
+    const security = window.ArtisysSecurity;
+    const refreshKeys = security?.mountSettings(document.getElementById('securitySettings')) || (() => {});
+    security?.mountLogin(document.getElementById('loginForm'), document.getElementById('loginMsg'), () => showApp());
+    document.addEventListener('artisys:signed-in', refreshKeys);
     document.addEventListener('artisys:refresh', loadToday);
     document.getElementById('todayList')?.addEventListener('click', ev => {
       const done = ev.target.closest('[data-today-resolve]'); if (done) return resolveToday(done);
@@ -277,7 +310,7 @@
     document.getElementById('ordersSearch')?.addEventListener('input',ev=>{ops.orderQ=ev.target.value;document.getElementById('ordersClear')?.classList.toggle('hidden',!ops.orderQ);clearTimeout(bind.searchTimer);bind.searchTimer=setTimeout(()=>loadOrders(),300)});
     document.getElementById('ordersClear')?.addEventListener('click',()=>{ops.orderQ='';const input=document.getElementById('ordersSearch');if(input){input.value='';input.focus()}document.getElementById('ordersClear')?.classList.add('hidden');loadOrders()});
     document.querySelectorAll('.order-filter').forEach(btn=>btn.addEventListener('click',()=>{ops.orderStatus=btn.dataset.orderStatus;document.querySelectorAll('.order-filter').forEach(x=>x.classList.toggle('active',x===btn));loadOrders()}));
-    document.querySelectorAll('.nav-control').forEach(btn=>btn.addEventListener('click',()=>{if(btn.dataset.view==='inicio')loadToday();if(btn.dataset.view==='pedidos')loadOrders();if(btn.dataset.view==='promocoes')loadPromotions()}));
+    document.querySelectorAll('.nav-control').forEach(btn=>btn.addEventListener('click',()=>{if(btn.dataset.view==='inicio')loadToday();if(btn.dataset.view==='mais')refreshKeys();if(btn.dataset.view==='pedidos')loadOrders();if(btn.dataset.view==='promocoes')loadPromotions()}));
     document.addEventListener('click',ev=>{const tab=ev.target.closest?.('[data-tab="promocoes"]');if(tab)setTimeout(()=>renderItemPromotions(state?.selectedId),0)});
     document.querySelectorAll('[data-go="pedidos"]').forEach(btn=>btn.addEventListener('click',()=>loadOrders()));
     const originalRefresh=window.refreshAll; // lexical refreshAll may not be on window; navigation listeners cover normal use.
