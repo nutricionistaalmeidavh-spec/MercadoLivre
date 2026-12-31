@@ -1,7 +1,7 @@
 (() => {
   const STYLE = `
-  .ops-toolbar{display:grid;gap:10px;margin-bottom:12px}.ops-toolbar-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}.ops-card-list{display:grid;gap:10px}.order-card,.promo-card{width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:17px;padding:14px;color:var(--ink)}
-  .order-card{display:grid;gap:10px}.order-card:hover,.promo-card:hover{border-color:#b7c7be;box-shadow:0 8px 24px rgba(16,35,26,.05)}.order-top,.promo-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.order-id,.promo-item-id{font:700 11px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink-soft)}.order-value{font:900 16px/1.1 "Arial Black",Arial,sans-serif}.order-product{display:flex;gap:9px;align-items:center}.order-product-thumb{width:44px;height:44px;border-radius:10px;object-fit:cover;background:#edf2ef}.order-product-copy{min-width:0}.order-product-title{font-size:13px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.order-product-meta{font-size:11px;color:var(--ink-soft);margin-top:3px}.order-foot,.promo-foot{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.ops-back{display:flex;align-items:center;gap:10px;margin-bottom:12px}.ops-detail{display:grid;gap:12px}.timeline{display:grid;gap:0}.timeline-row{display:grid;grid-template-columns:18px 1fr;gap:10px;position:relative;padding-bottom:16px}.timeline-row:before{content:"";position:absolute;left:8px;top:14px;bottom:-2px;width:1px;background:var(--line)}.timeline-row:last-child:before{display:none}.timeline-dot{width:9px;height:9px;border-radius:50%;background:var(--brand);margin-top:5px;z-index:1}.timeline-title{font-size:13px;font-weight:850}.timeline-copy{font-size:11px;color:var(--ink-soft);margin-top:3px;line-height:1.45}.promo-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.promo-metric{background:#f6f8f6;border-radius:13px;padding:12px}.promo-type{font-size:13px;font-weight:900}.promo-price{font:900 18px/1.1 "Arial Black",Arial,sans-serif;margin-top:8px}.promo-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.promo-actions .btn{flex:1 1 150px}.promo-groups{display:grid;gap:14px;margin-top:14px}.promo-group{display:grid;gap:8px}.promo-section-title{font-size:11px;font-weight:900;letter-spacing:.065em;text-transform:uppercase;color:var(--ink-soft);padding:0 2px}.promo-section-list{display:grid;gap:8px}.promo-entry{background:#f6f8f6;border-radius:13px;padding:11px}.promo-entry-available{border:1px dashed #d3ddd7;background:#fafbf9}.promo-no-price{font-size:11px;font-weight:800;color:var(--ink-soft);text-align:right;max-width:110px}.ops-modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(7,19,13,.56);display:grid;place-items:end center;padding:16px 12px calc(16px + env(safe-area-inset-bottom));backdrop-filter:blur(5px)}.ops-modal{width:min(100%,540px);background:#fff;border-radius:22px;padding:18px;box-shadow:0 24px 80px rgba(0,0,0,.24);max-height:86dvh;overflow:auto}.ops-modal h2{margin:0;font-size:20px}.ops-modal p{font-size:13px;color:var(--ink-soft);line-height:1.45}.ops-form{display:grid;gap:12px;margin-top:14px}.ops-field{display:grid;gap:6px}.ops-field label{font-size:12px;font-weight:850}.ops-field input,.ops-field select{width:100%;border:1px solid #c9d7cf;background:#fff;color:var(--ink);border-radius:13px;padding:12px 13px;font-size:16px}.ops-modal-actions{display:flex;gap:8px;margin-top:16px}.ops-modal-actions .btn{flex:1}.ops-alert{padding:12px;border-radius:13px;background:var(--warning);color:#665000;font-size:12px;line-height:1.45}.ops-danger{background:var(--danger);color:#8a2924}.ops-skeleton{height:88px;border-radius:17px;background:linear-gradient(90deg,#eef2ef 25%,#f7f9f7 50%,#eef2ef 75%);background-size:200% 100%;animation:opsShimmer 1.2s infinite}@keyframes opsShimmer{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.ops-skeleton{animation:none}}@media(min-width:760px){.ops-card-list{grid-template-columns:repeat(2,minmax(0,1fr))}.ops-modal-backdrop{place-items:center}.promo-summary{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .ops-toolbar{display:grid;gap:10px;margin-bottom:12px}.ops-toolbar-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}.ops-card-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.order-card,.promo-card{width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:17px;padding:14px;color:var(--ink)}
+  .order-card{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.order-card:hover,.promo-card:hover{border-color:#b7c7be;box-shadow:0 8px 24px rgba(16,35,26,.05)}.order-top,.promo-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.order-id,.promo-item-id{font:700 11px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink-soft)}.order-value{font:900 16px/1.1 "Arial Black",Arial,sans-serif}.order-product{display:flex;gap:9px;align-items:center}.order-product-thumb{width:44px;height:44px;border-radius:10px;object-fit:cover;background:#edf2ef}.order-product-copy{min-width:0}.order-product-title{font-size:13px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.order-product-meta{font-size:11px;color:var(--ink-soft);margin-top:3px}.order-foot,.promo-foot{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.ops-back{display:flex;align-items:center;gap:10px;margin-bottom:12px}.ops-detail{display:grid;gap:12px}.timeline{display:grid;gap:0}.timeline-row{display:grid;grid-template-columns:18px 1fr;gap:10px;position:relative;padding-bottom:16px}.timeline-row:before{content:"";position:absolute;left:8px;top:14px;bottom:-2px;width:1px;background:var(--line)}.timeline-row:last-child:before{display:none}.timeline-dot{width:9px;height:9px;border-radius:50%;background:var(--brand);margin-top:5px;z-index:1}.timeline-title{font-size:13px;font-weight:850}.timeline-copy{font-size:11px;color:var(--ink-soft);margin-top:3px;line-height:1.45}.promo-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.promo-metric{background:#f6f8f6;border-radius:13px;padding:12px}.promo-type{font-size:13px;font-weight:900}.promo-price{font:900 18px/1.1 "Arial Black",Arial,sans-serif;margin-top:8px}.promo-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.promo-actions .btn{flex:1 1 150px}.promo-groups{display:grid;gap:14px;margin-top:14px}.promo-group{display:grid;gap:8px}.promo-section-title{font-size:11px;font-weight:900;letter-spacing:.065em;text-transform:uppercase;color:var(--ink-soft);padding:0 2px}.promo-section-list{display:grid;gap:8px}.promo-entry{background:#f6f8f6;border-radius:13px;padding:11px}.promo-entry-available{border:1px dashed #d3ddd7;background:#fafbf9}.promo-no-price{font-size:11px;font-weight:800;color:var(--ink-soft);text-align:right;max-width:110px}.ops-modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(7,19,13,.56);display:grid;place-items:end center;padding:16px 12px calc(16px + env(safe-area-inset-bottom));backdrop-filter:blur(5px)}.ops-modal{width:min(100%,540px);background:#fff;border-radius:22px;padding:18px;box-shadow:0 24px 80px rgba(0,0,0,.24);max-height:86dvh;overflow:auto}.ops-modal h2{margin:0;font-size:20px}.ops-modal p{font-size:13px;color:var(--ink-soft);line-height:1.45}.ops-form{display:grid;gap:12px;margin-top:14px}.ops-field{display:grid;gap:6px}.ops-field label{font-size:12px;font-weight:850}.ops-field input,.ops-field select{width:100%;border:1px solid #c9d7cf;background:#fff;color:var(--ink);border-radius:13px;padding:12px 13px;font-size:16px}.ops-modal-actions{display:flex;gap:8px;margin-top:16px}.ops-modal-actions .btn{flex:1}.ops-alert{padding:12px;border-radius:13px;background:var(--warning);color:#665000;font-size:12px;line-height:1.45}.ops-danger{background:var(--danger);color:#8a2924}.ops-skeleton{height:88px;border-radius:17px;background:linear-gradient(90deg,#eef2ef 25%,#f7f9f7 50%,#eef2ef 75%);background-size:200% 100%;animation:opsShimmer 1.2s infinite}@keyframes opsShimmer{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.ops-skeleton{animation:none}}@media(min-width:760px){.ops-card-list{grid-template-columns:repeat(2,minmax(0,1fr))}.ops-modal-backdrop{place-items:center}.promo-summary{grid-template-columns:repeat(4,minmax(0,1fr))}}
   `;
   const style = document.createElement('style');
   style.textContent = STYLE;
@@ -24,6 +24,8 @@
   const ops = {
     orders: [],
     orderPaging: null,
+    orderOffset: 0,
+    ordersEnd: true,
     orderQ: '',
     orderStatus: 'all',
     orderDetail: null,
@@ -37,7 +39,7 @@
   function fmtMoney(v, currency = 'BRL') { return typeof money === 'function' ? money(v, currency) : `${currency} ${Number(v || 0).toFixed(2)}`; }
   function dateTime(v) { if (!v) return '—'; const d = new Date(v); return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }); }
   function statusText(status) {
-    const map = { paid:'Pago', confirmed:'Confirmado', payment_required:'Aguardando pagamento', payment_in_process:'Pagamento em análise', partially_paid:'Parcialmente pago', cancelled:'Cancelado', invalid:'Inválido', started:'Ativa', pending:'Programada', candidate:'Disponível', finished:'Finalizada', sync_requested:'Ativando', restore_requested:'Removendo' };
+    const map = { paid:'Pago', confirmed:'Confirmado', payment_required:'Aguardando pagamento', payment_in_process:'Pagamento em análise', partially_paid:'Parcialmente pago', cancelled:'Cancelado', approved:'Aprovado', rejected:'Recusado', refunded:'Devolvido', charged_back:'Contestado', in_process:'Em análise', in_mediation:'Em mediação', invalid:'Inválido', started:'Ativa', pending:'Programada', candidate:'Disponível', finished:'Finalizada', sync_requested:'Ativando', restore_requested:'Removendo' };
     return map[String(status || '').toLowerCase()] || String(status || '—');
   }
   function promotionTypeLabel(type) {
@@ -73,13 +75,26 @@
       return `<section class="promo-group"><div class="promo-section-title">${e(PROMOTION_GROUP_LABELS[group])}</div><div class="promo-section-list">${body}</div></section>`;
     }).join('');
   }
-  function automationPill(a) {
+  const LICENSE_LABELS = {
+    DONE: ['Licença entregue', 'pill-success'],
+    AWAITING_EMAIL: ['Aguardando e-mail', 'pill-info'],
+    RELEASING: ['Liberando licença', 'pill-info'],
+    RELEASED: ['Licença enviada, avisando no chat', 'pill-info'],
+    NOTIFYING: ['Licença enviada, avisando no chat', 'pill-info'],
+    NEEDS_ATTENTION: ['Precisa de você', 'pill-warning'],
+    MANUAL: ['Atendido por você', 'pill-neutral']
+  };
+  // Com licença aberta, vale o andamento dela: a primeira mensagem pode ter falhado e a venda ter sido entregue.
+  function automationPill(a, license) {
+    const [label, tone] = LICENSE_LABELS[license?.state] || [];
+    if (label) return `<span class="pill ${tone}">${e(label)}</span>`;
+    if (a?.reason === 'SELLER_ALREADY_WROTE') return '<span class="pill pill-neutral">Atendido por você</span>';
     if (!a) return '<span class="pill pill-neutral">Sem execução</span>';
     const stateName = String(a.state || '').toUpperCase();
     if (stateName === 'SENT') return '<span class="pill pill-success">Mensagem enviada</span>';
     if (stateName === 'DRY_RUN') return '<span class="pill pill-info">Dry-run</span>';
-    if (stateName === 'SKIPPED') return '<span class="pill pill-warning">Automação ignorada</span>';
-    if (stateName === 'FAILED') return '<span class="pill" style="background:var(--danger);color:#8a2924">Falhou</span>';
+    if (stateName === 'SKIPPED') return '<span class="pill pill-warning">Agente não enviou</span>';
+    if (stateName === 'FAILED') return '<span class="pill" style="background:var(--danger);color:#8a2924">Mensagem falhou</span>';
     return `<span class="pill pill-neutral">${e(stateName || 'Automação')}</span>`;
   }
   function itemThumb(itemId) { const it = state?.items?.find?.(i => String(i.item_id) === String(itemId)); return it?.thumbnail || ''; }
@@ -101,24 +116,35 @@
       <div id="promosMsg" aria-live="polite"></div><div id="promosList" class="ops-card-list" data-promo-direct="1" style="margin-top:12px"></div>`;
   }
 
-  async function loadOrders({ force = false } = {}) {
-    if (ops.loadingOrders || (!force && ops.orders.length)) { renderOrders(); return; }
+  const ORDERS_PAGE = 40;
+  let ordersRequest = 0;
+  async function loadOrders({ more = false } = {}) {
+    if (more && ops.loadingOrders) return;
+    const request = ++ordersRequest;
     ops.loadingOrders = true;
     const list = document.getElementById('ordersList');
-    if (list) list.innerHTML = '<div class="ops-skeleton"></div><div class="ops-skeleton"></div>';
+    if (list && !more && !ops.orders.length) list.innerHTML = '<div class="ops-skeleton"></div><div class="ops-skeleton"></div>';
     const msg = document.getElementById('ordersMsg'); if (msg) msg.innerHTML = '';
     try {
-      const p = new URLSearchParams({ limit: '40' });
+      const p = new URLSearchParams({ limit: String(ORDERS_PAGE), offset: String(more ? ops.orderOffset : 0) });
       if (ops.orderQ) p.set('q', ops.orderQ);
       if (ops.orderStatus !== 'all') p.set('status', ops.orderStatus);
       const data = await api(`/api/orders?${p}`);
-      ops.orders = Array.isArray(data.orders) ? data.orders : [];
+      if (request !== ordersRequest) return; // busca ou filtro mudou enquanto carregava
+      const page = Array.isArray(data.orders) ? data.orders : [];
+      // Venda nova empurra a lista: a página seguinte pode repetir pedido já exibido.
+      const known = new Set(more ? ops.orders.map(o => o.id) : []);
+      ops.orders = (more ? ops.orders : []).concat(page.filter(o => !known.has(o.id)));
+      ops.orderOffset = (more ? ops.orderOffset : 0) + page.length;
       ops.orderPaging = data.paging || null;
+      ops.ordersEnd = !page.length || ops.orderOffset >= Number(data.paging?.total ?? ops.orderOffset);
       renderOrders();
     } catch (err) {
+      if (request !== ordersRequest) return;
       if (msg) showNotice(msg, err.message, 'error');
-      if (list) list.innerHTML = '';
-    } finally { ops.loadingOrders = false; }
+      if (list && !ops.orders.length) list.innerHTML = '';
+      const btn = document.getElementById('ordersMore'); if (btn) setBusy(btn, false);
+    } finally { if (request === ordersRequest) ops.loadingOrders = false; }
   }
 
   function renderOrders() {
@@ -130,9 +156,10 @@
     list.innerHTML = ops.orders.map(order => {
       const first = order.items?.[0] || {};
       const thumb = itemThumb(first.item_id);
-      const payment = order.payments?.[0];
-      return `<button class="order-card" type="button" data-order-id="${e(order.id)}"><div class="order-top"><div><div class="order-id">PEDIDO ${e(order.id)}</div><div style="font-size:12px;color:var(--ink-soft);margin-top:5px">${e(dateTime(order.date_created))} · ${e(order.buyer?.nickname || 'Comprador')}</div></div><div class="order-value">${e(fmtMoney(order.total_amount, order.currency_id))}</div></div><div class="order-product">${thumb?`<img class="order-product-thumb" src="${e(thumb)}" alt="">`:'<div class="order-product-thumb"></div>'}<div class="order-product-copy"><div class="order-product-title">${e(itemTitle(first.item_id, first.title))}</div><div class="order-product-meta">${first.quantity || 1} un. · ${e(first.item_id || '')}</div></div></div><div class="order-foot"><span class="pill ${order.status==='paid'?'pill-success':order.status==='cancelled'?'pill-warning':'pill-neutral'}">${e(statusText(order.status))}</span>${payment?`<span class="pill pill-neutral">Pagamento: ${e(statusText(payment.status))}</span>`:''}${automationPill(order.automation)}</div></button>`;
-    }).join('');
+      const payment = order.payments?.find(p => p.status === 'approved') || order.payments?.[0];
+      return `<button class="order-card" type="button" data-order-id="${e(order.id)}"><div class="order-top"><div><div class="order-id">PEDIDO ${e(order.id)}</div><div style="font-size:12px;color:var(--ink-soft);margin-top:5px">${e(dateTime(order.date_created))} · ${e(order.buyer?.nickname || 'Comprador')}</div></div><div class="order-value">${e(fmtMoney(order.total_amount, order.currency_id))}</div></div><div class="order-product">${thumb?`<img class="order-product-thumb" src="${e(thumb)}" alt="">`:'<div class="order-product-thumb"></div>'}<div class="order-product-copy"><div class="order-product-title">${e(itemTitle(first.item_id, first.title))}</div><div class="order-product-meta">${first.quantity || 1} un. · ${e(first.item_id || '')}</div></div></div><div class="order-foot"><span class="pill ${order.status==='paid'?'pill-success':order.status==='cancelled'?'pill-warning':'pill-neutral'}">${e(statusText(order.status))}</span>${payment?`<span class="pill pill-neutral">Pagamento: ${e(statusText(payment.status))}</span>`:''}${automationPill(order.automation, order.license)}</div></button>`;
+    }).join('') + (ops.ordersEnd ? '' : '<button id="ordersMore" class="btn btn-secondary" type="button">Carregar mais</button>');
+    document.getElementById('ordersMore')?.addEventListener('click', ev => { setBusy(ev.currentTarget, true, 'Carregando'); loadOrders({ more: true }); });
     list.querySelectorAll('[data-order-id]').forEach(btn => btn.addEventListener('click', () => openOrder(btn.dataset.orderId)));
   }
 
@@ -154,9 +181,10 @@
       {t:`Pedido ${statusText(o.status)}`, c:`Valor ${fmtMoney(o.total_amount,o.currency_id)}`},
       ...(o.payments||[]).map(p=>({t:`Pagamento ${statusText(p.status)}`,c:`${fmtMoney(p.total_paid_amount||p.transaction_amount,p.currency_id)}${p.status_detail?` · ${p.status_detail}`:''}`})),
       ...(data.automation?[{t:`Automação: ${data.automation.state}`,c:data.automation.reason || (data.automation.message_id?`Mensagem ${data.automation.message_id}`:'Sem detalhe adicional')}]:[{t:'Automação ainda sem execução',c:'Nenhum registro encontrado para este pedido.'}]),
+      ...(data.license?[{t:`Licença: ${(LICENSE_LABELS[data.license.state]||[data.license.state])[0]}`,c:`${data.license.product}${data.license.reason?` · ${data.license.reason}`:''} · ${new Date(data.license.updated_at).toLocaleString('pt-BR')}`}]:[]),
       ...attempts.slice(0,5).map(a=>({t:`Tentativa de mensagem: ${a.status}`,c:`${a.http_status?`HTTP ${a.http_status} · `:''}${new Date(a.created_at).toLocaleString('pt-BR')}`}))
     ];
-    detail.innerHTML = `<div class="ops-back"><button id="orderBack" class="back-btn" type="button" aria-label="Voltar para pedidos"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m15 18-6-6 6-6"/></svg></button><div><div class="eyebrow">Pedido</div><div class="order-id">${e(o.id)}</div></div></div><div class="ops-detail"><section class="detail-hero"><div class="order-top"><div><h1 class="detail-title" style="margin:0">${e(itemTitle(first.item_id,first.title)||'Pedido')}</h1><div class="listing-meta"><span class="pill ${o.status==='paid'?'pill-success':'pill-neutral'}">${e(statusText(o.status))}</span>${automationPill(data.automation)}</div></div><div class="order-value">${e(fmtMoney(o.total_amount,o.currency_id))}</div></div></section><section class="section-card"><h2 style="margin:0 0 12px;font-size:17px">Resumo</h2><div class="kv-grid"><div class="kv"><div class="kv-label">Comprador</div><div class="kv-value">${e(o.buyer?.nickname||'—')}</div></div><div class="kv"><div class="kv-label">Pack</div><div class="kv-value">${e(o.pack_id||'—')}</div></div><div class="kv"><div class="kv-label">Criado</div><div class="kv-value">${e(dateTime(o.date_created))}</div></div><div class="kv"><div class="kv-label">Pago</div><div class="kv-value">${e(fmtMoney(o.paid_amount,o.currency_id))}</div></div></div></section><section class="section-card"><h2 style="margin:0 0 14px;font-size:17px">Linha do tempo</h2><div class="timeline">${timeline.map(x=>`<div class="timeline-row"><span class="timeline-dot"></span><div><div class="timeline-title">${e(x.t)}</div><div class="timeline-copy">${e(x.c)}</div></div></div>`).join('')}</div></section></div>`;
+    detail.innerHTML = `<div class="ops-back"><button id="orderBack" class="back-btn" type="button" aria-label="Voltar para pedidos"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m15 18-6-6 6-6"/></svg></button><div><div class="eyebrow">Pedido</div><div class="order-id">${e(o.id)}</div></div></div><div class="ops-detail"><section class="detail-hero"><div class="order-top"><div><h1 class="detail-title" style="margin:0">${e(itemTitle(first.item_id,first.title)||'Pedido')}</h1><div class="listing-meta"><span class="pill ${o.status==='paid'?'pill-success':'pill-neutral'}">${e(statusText(o.status))}</span>${automationPill(data.automation, data.license)}</div></div><div class="order-value">${e(fmtMoney(o.total_amount,o.currency_id))}</div></div></section><section class="section-card"><h2 style="margin:0 0 12px;font-size:17px">Resumo</h2><div class="kv-grid"><div class="kv"><div class="kv-label">Comprador</div><div class="kv-value">${e(o.buyer?.nickname||'—')}</div></div><div class="kv"><div class="kv-label">Pack</div><div class="kv-value">${e(o.pack_id||'—')}</div></div><div class="kv"><div class="kv-label">Criado</div><div class="kv-value">${e(dateTime(o.date_created))}</div></div><div class="kv"><div class="kv-label">Pago</div><div class="kv-value">${e(fmtMoney(o.paid_amount,o.currency_id))}</div></div></div></section><section class="section-card"><h2 style="margin:0 0 14px;font-size:17px">Linha do tempo</h2><div class="timeline">${timeline.map(x=>`<div class="timeline-row"><span class="timeline-dot"></span><div><div class="timeline-title">${e(x.t)}</div><div class="timeline-copy">${e(x.c)}</div></div></div>`).join('')}</div></section></div>`;
     document.getElementById('orderBack')?.addEventListener('click', closeOrder);
   }
 
@@ -208,11 +236,12 @@
 
   function bind() {
     replaceViews();
-    document.getElementById('ordersRefresh')?.addEventListener('click',()=>loadOrders({force:true}));
+    document.getElementById('ordersRefresh')?.addEventListener('click',()=>loadOrders());
+    document.getElementById('refreshBtn')?.addEventListener('click',()=>{if(state?.view!=='pedidos')return;loadOrders();const open=new URL(location.href).searchParams.get('order');if(open)openOrder(open)});
     document.getElementById('promosRefresh')?.addEventListener('click',()=>{ops.promotionsLoaded=false;loadPromotions({force:true})});
-    document.getElementById('ordersSearch')?.addEventListener('input',ev=>{ops.orderQ=ev.target.value;document.getElementById('ordersClear')?.classList.toggle('hidden',!ops.orderQ);clearTimeout(bind.searchTimer);bind.searchTimer=setTimeout(()=>loadOrders({force:true}),300)});
-    document.getElementById('ordersClear')?.addEventListener('click',()=>{ops.orderQ='';const input=document.getElementById('ordersSearch');if(input){input.value='';input.focus()}document.getElementById('ordersClear')?.classList.add('hidden');loadOrders({force:true})});
-    document.querySelectorAll('.order-filter').forEach(btn=>btn.addEventListener('click',()=>{ops.orderStatus=btn.dataset.orderStatus;document.querySelectorAll('.order-filter').forEach(x=>x.classList.toggle('active',x===btn));loadOrders({force:true})}));
+    document.getElementById('ordersSearch')?.addEventListener('input',ev=>{ops.orderQ=ev.target.value;document.getElementById('ordersClear')?.classList.toggle('hidden',!ops.orderQ);clearTimeout(bind.searchTimer);bind.searchTimer=setTimeout(()=>loadOrders(),300)});
+    document.getElementById('ordersClear')?.addEventListener('click',()=>{ops.orderQ='';const input=document.getElementById('ordersSearch');if(input){input.value='';input.focus()}document.getElementById('ordersClear')?.classList.add('hidden');loadOrders()});
+    document.querySelectorAll('.order-filter').forEach(btn=>btn.addEventListener('click',()=>{ops.orderStatus=btn.dataset.orderStatus;document.querySelectorAll('.order-filter').forEach(x=>x.classList.toggle('active',x===btn));loadOrders()}));
     document.querySelectorAll('.nav-control').forEach(btn=>btn.addEventListener('click',()=>{if(btn.dataset.view==='pedidos')loadOrders();if(btn.dataset.view==='promocoes')loadPromotions()}));
     document.addEventListener('click',ev=>{const tab=ev.target.closest?.('[data-tab="promocoes"]');if(tab)setTimeout(()=>renderItemPromotions(state?.selectedId),0)});
     const originalRefresh=window.refreshAll; // lexical refreshAll may not be on window; navigation listeners cover normal use.
