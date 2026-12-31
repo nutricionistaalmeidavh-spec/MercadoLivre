@@ -75,6 +75,16 @@ export async function resendCentralLicense(env, licenseId) {
   } catch { return { sent: false, reason: "central_unreachable" }; }
 }
 
+/** Ações da tela da Central. Devolve o corpo e o status dela; quem chama decide o que mostrar. */
+export async function manageCentralLicense(env, payload) {
+  let jwk;
+  try { jwk = JSON.parse(env.LICENSE_AGENT_SIGNING_JWK || ""); } catch { return { ok: false, status: 503, data: {} }; }
+  try {
+    const response = await postSigned(`${CENTRAL_LICENSES_URL}/manage`, jwk, JSON.stringify(payload));
+    return { ok: response.ok, status: response.status, data: await response.json().catch(() => ({})) };
+  } catch { return { ok: false, status: 504, data: {} }; }
+}
+
 async function releaseAtCentral(env, { orderId, source = "ml", product, email, expiresOn }) {
   let jwk;
   try { jwk = JSON.parse(env.LICENSE_AGENT_SIGNING_JWK || ""); } catch { return attention("SIGNING_KEY_MISSING"); }

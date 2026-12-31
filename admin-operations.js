@@ -297,7 +297,7 @@
     const security = window.ArtisysSecurity;
     const refreshKeys = security?.mountSettings(document.getElementById('securitySettings')) || (() => {});
     security?.mountLogin(document.getElementById('loginForm'), document.getElementById('loginMsg'), () => showApp());
-    document.addEventListener('artisys:signed-in', refreshKeys);
+    document.addEventListener('artisys:signed-in', () => { refreshKeys(); const linked = new URL(location.href).searchParams; if (linked.get('view') === 'pedidos' && linked.get('order')) openOrder(linked.get('order')); });
     document.addEventListener('artisys:refresh', loadToday);
     document.getElementById('todayList')?.addEventListener('click', ev => {
       const done = ev.target.closest('[data-today-resolve]'); if (done) return resolveToday(done);

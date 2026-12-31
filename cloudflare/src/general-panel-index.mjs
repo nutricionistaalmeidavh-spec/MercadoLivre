@@ -3,6 +3,8 @@ import { decryptJson } from "./crypto.mjs";
 import { listSellers } from './repository.mjs';
 import { syncCommerceOrder } from './commerce-bridge.mjs';
 import { listCentralLicenses } from "./license-authorities.mjs";
+import { manageDesktopLicense } from "./desktop-licenses.mjs";
+import { STEP_COOKIE, hasRecentStep } from "./passkeys.mjs";
 import { handleSiteSales } from "./site-sales.mjs";
 import { handleLicenseCenterApi, proxyLicenseCenterRead, proxyLicenseCenterWrite, serveLicenseCenterPage } from "./license-center.mjs";
 
@@ -94,6 +96,13 @@ async function handleLicenseCenter(request, env) {
   const denied = await requireAdmin(request, env);
   if (denied) return denied;
   const url=new URL(request.url);
+  if(url.pathname==="/api/license-center/desktop/manage"){
+    if(request.method!=="POST")return json({error:"method_not_allowed"},405);
+    const cookies=parseCookies(request);
+    if(!await hasRecentStep(env,cookies[STEP_COOKIE],cookies[ADMIN_COOKIE]))return json({error:"Confirme que é você para continuar.",confirm:true},428);
+    const result=await manageDesktopLicense(env,await request.json().catch(()=>null));
+    return result.error?json({error:result.error},result.status):json(result);
+  }
   // POST para o e-mail buscado não ficar no endereço nem nos registros de acesso.
   if(url.pathname==="/api/license-center/desktop"){
     if(request.method!=="POST")return json({error:"method_not_allowed"},405);

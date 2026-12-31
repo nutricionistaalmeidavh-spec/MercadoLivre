@@ -204,8 +204,8 @@ async function load(){
     document.getElementById('lojaCount').textContent=data.lojaOnline?.available===false?'—':loja.length;
     document.getElementById('auditCount').textContent=audit.length;
     renderObra(obra);renderDebora(debora);renderLoja(data.lojaOnline);renderAudit(audit);applyParity(data);
-    document.getElementById('generatedAt').textContent=`Snapshot gerado em ${fmtDate(data.generatedAt)} · contrato administrativo v${esc(data.adminParity?.contractVersion??'—')}.`;
-    setStatus(state.parityComplete?'Dados sincronizados com a autoridade atual de licenças.':'Dados carregados, mas escrita bloqueada por paridade incompleta.',!state.parityComplete);
+    document.getElementById('generatedAt').textContent=`Atualizado em ${fmtDate(data.generatedAt)}`;
+    setStatus(state.parityComplete?'':'Dados carregados, mas escrita bloqueada por paridade incompleta.',!state.parityComplete);
     void loadDeboraObservability();
     void loadDeboraPartners();
   }catch(error){setStatus(`Não foi possível carregar a central: ${error.message}`,true)}

@@ -46,11 +46,11 @@ test('license center is mobile-first with collapsible product and action panels'
   const assets=fs.readFileSync('.assetsignore','utf8');
 
   assert.match(html,/class="breadcrumbs"/);
-  assert.match(html,/class="section-nav"/);
-  assert.match(html,/href="#obra-na-mao"/);
-  assert.match(html,/href="#debora-lactacao"/);
-  assert.match(html,/href="#loja-online"/);
-  assert.match(html,/href="#auditoria"/);
+  // Uma lista só de sistemas, com a liberação no topo: substituiu os atalhos e os cartões de resumo repetidos.
+  assert.ok(html.indexOf('id="releaseSystem"')<html.indexOf('id="desktopSystems"'));
+  assert.ok(html.indexOf('id="desktopSystems"')<html.indexOf('id="obra-na-mao"'));
+  for(const id of ['obraCount','deboraCount','lojaCount','auditCount'])assert.match(html,new RegExp(`class="product-summary-meta"><strong id="${id}"`));
+  assert.match(html,/class="bottom-nav"/);
 
   assert.match(html,/<details[^>]+id="obra-na-mao"[^>]+class="[^"]*panel product-panel[^"]*"/);
   assert.match(html,/<details[^>]+id="debora-lactacao"[^>]+class="[^"]*panel product-panel[^"]*"/);
