@@ -10,6 +10,8 @@
 @media(min-width:560px){.shell{padding:20px 18px 44px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.product-summary{padding:18px 52px 18px 18px}.panel-body{padding:18px}}
 @media(min-width:701px){.desktop-table{display:block}.mobile-records,.audit-timeline{display:none}.mobile-field{display:block}.section-nav-links{flex-wrap:wrap;overflow:visible}}
 @media(min-width:900px){.shell{padding:24px 18px 48px}.top{align-items:center;justify-content:space-between;flex-direction:row}.title{font-size:30px}.badge{align-self:auto}.cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.form-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.metric-grid{grid-template-columns:repeat(5,minmax(120px,1fr))}.panel{margin-top:16px}}
+.desktop-licenses{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:12px 0}.desktop-license{border:1px solid #dce5df;border-radius:14px;padding:13px;background:#fff;display:grid;gap:7px}.desktop-license-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.desktop-license-top strong{overflow-wrap:anywhere}.desktop-license .pill{white-space:nowrap;flex:0 0 auto}.desktop-license .ok{background:#e7f6ec;color:#17603a}.desktop-license .wait{background:#fff5cc;color:#6d5600}.desktop-license .off{background:#fce8e6;color:#8a2924}
+@media(min-width:900px){.desktop-licenses{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
 </style>
 </head>
 <body>
@@ -28,6 +30,7 @@
   <nav class="section-nav" aria-label="Seções da Central de Licenças">
     <span class="section-nav-title">Ir para</span>
     <div class="section-nav-links">
+      <a href="#sistemas-desktop">Sistemas desktop</a>
       <a href="#obra-na-mao">Obra na Mão</a>
       <a href="#debora-lactacao">Débora Lactação</a>
       <a href="#loja-online">Loja Online</a>
@@ -36,11 +39,27 @@
   </nav>
 
   <section class="cards" aria-label="Resumo dos produtos">
+    <a class="card" href="#sistemas-desktop"><span class="eyebrow">Sistemas desktop</span><strong id="desktopCount">—</strong><span class="muted">licenças emitidas</span></a>
     <a class="card" href="#obra-na-mao"><span class="eyebrow">Obra na Mão</span><strong id="obraCount">—</strong><span class="muted">empresas/licenças</span></a>
     <a class="card" href="#debora-lactacao"><span class="eyebrow">Débora Lactação</span><strong id="deboraCount">—</strong><span class="muted">clientes comerciais</span></a>
     <a class="card" href="#loja-online"><span class="eyebrow">Loja Online</span><strong id="lojaCount">—</strong><span class="muted">clientes</span></a>
     <a class="card" href="#auditoria"><span class="eyebrow">Auditoria</span><strong id="auditCount">—</strong><span class="muted">eventos recentes</span></a>
   </section>
+
+  <details id="sistemas-desktop" class="panel product-panel anchor-target">
+    <summary class="product-summary"><span class="product-summary-main"><h2>Sistemas desktop</h2><p>PDV, Oficina, NutriWay e os demais sistemas instalados no computador do cliente.</p></span><span class="product-summary-meta">Consultar</span></summary>
+    <div class="panel-body">
+      <form id="desktopFilters" class="form-grid" role="search">
+        <label>E-mail do cliente<input name="q" type="search" inputmode="email" maxlength="120" autocomplete="off" placeholder="cliente@empresa.com"></label>
+        <label>Sistema<select name="product"><option value="">Todos</option></select></label>
+        <label>Situação<select name="status"><option value="all">Todas</option><option value="active">Em uso</option><option value="waiting">Ainda não ativou</option><option value="ended">Encerrada</option></select></label>
+      </form>
+      <p id="desktopMeta" class="muted" role="status" aria-live="polite">Carregando licenças…</p>
+      <div id="desktopList" class="desktop-licenses"></div>
+      <div class="pager"><button id="desktopMore" class="btn" type="button" hidden>Carregar mais</button></div>
+      <p class="muted">Só consulta. Para liberar, bloquear ou reemitir código, use a <a href="https://pdv-artisys.sistema-artisys.workers.dev/admin" target="_blank" rel="noopener">Central dos sistemas desktop</a>.</p>
+    </div>
+  </details>
 
   <details id="obra-na-mao" class="panel product-panel anchor-target">
     <summary class="product-summary"><span class="product-summary-main"><h2>Obra na Mão</h2><p>Empresas, licenças, limites, módulos, canais e computadores.</p></span><span class="product-summary-meta">Gerenciar</span></summary>
@@ -157,5 +176,6 @@
 </main>
 <script src="/license-center.js" defer></script>
 <script src="/license-center-ui.js" defer></script>
+<script src="/license-center-desktop.js" defer></script>
 </body>
 </html>

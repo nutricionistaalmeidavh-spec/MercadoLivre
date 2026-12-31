@@ -234,7 +234,42 @@
 
   async function renderItemPromotions(itemId){const panel=document.getElementById('tab-promocoes');if(!panel||!itemId)return;panel.innerHTML='<div class="ops-skeleton"></div>';try{const data=await api(`/api/promotions?item_id=${encodeURIComponent(itemId)}`);const row=data.items?.[0];const promos=row?.promotions||[];const currency=state.items.find(i=>i.item_id===itemId)?.currency_id;panel.innerHTML=`<div class="section-card"><div class="section-head"><h2>Promoções deste anúncio</h2><button id="itemNewDiscount" class="btn btn-primary" type="button">Novo desconto</button></div>${promos.length?`<div style="display:grid;gap:9px">${promos.map(p=>`<div class="kv"><div class="kv-label">${e(promotionTypeLabel(p.type))} · ${e(statusText(p.status))}</div><div class="kv-value">${e(promotionPriceText(p,currency))}</div>${p.end_date?`<div class="mini-meta">Até ${e(dateTime(p.end_date))}</div>`:''}</div>`).join('')}</div>`:'<div class="empty"><h3>Sem promoção</h3><p>Este anúncio não possui promoção ativa ou candidata retornada pela API.</p></div>'}</div>`;document.getElementById('itemNewDiscount')?.addEventListener('click',()=>openDiscountModal(itemId))}catch(err){panel.innerHTML=`<div class="notice notice-error">${e(err.message)}</div>`}}
 
+  async function loadToday() {
+    const list = document.getElementById('todayList'); if (!list) return;
+    const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+    try {
+      const data = await api('/api/today');
+      set('todaySales', data.sales ? `${data.sales.count}${data.sales.more ? '+' : ''}` : '—');
+      set('todayAmount', data.sales ? fmtMoney(data.sales.amount) : 'Mercado Livre não respondeu');
+      set('todayDelivered', data.delivered); set('todayWaiting', data.waiting.length); set('todayAttention', data.attention.length);
+      document.getElementById('todayAttentionCard')?.classList.toggle('alert', data.attention.length > 0);
+      document.getElementById('todayMsg').innerHTML = '';
+      const who = item => item.buyer || `Pedido ${item.order_id}`;
+      const row = (item, copy, action) => `<div class="attention-row today-row"><button class="today-open" type="button" data-today-order="${e(item.order_id)}"><div class="attention-title">${e(who(item))}</div><div class="attention-copy">${e(copy)}</div></button>${action}</div>`;
+      list.innerHTML = [
+        ...data.attention.map(item => row(item, `${item.title} · ${dateTime(item.at)}`, `<button class="btn btn-secondary" type="button" data-today-resolve="${e(item.order_id)}">Já resolvi</button>`)),
+        ...data.waiting.map(item => row(item, `${item.product} · o agente pediu o e-mail em ${dateTime(item.at)}`, '<span class="pill pill-info">Aguardando e-mail</span>'))
+      ].join('') || '<div class="page-copy">Nada pendente. O agente está em dia.</div>';
+    } catch (err) {
+      showNotice(document.getElementById('todayMsg'), err.message, 'error');
+      if (list.textContent === 'Carregando…') list.innerHTML = '';
+    }
+  }
+
+  async function resolveToday(btn) {
+    setBusy(btn, true, 'Salvando');
+    try {
+      await api('/api/today', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'resolve', order_id: btn.dataset.todayResolve }) });
+      await loadToday();
+    } catch (err) { showNotice(document.getElementById('todayMsg'), err.message, 'error'); setBusy(btn, false); }
+  }
+
   function bind() {
+    document.addEventListener('artisys:refresh', loadToday);
+    document.getElementById('todayList')?.addEventListener('click', ev => {
+      const done = ev.target.closest('[data-today-resolve]'); if (done) return resolveToday(done);
+      const open = ev.target.closest('[data-today-order]'); if (open) { navigate('pedidos'); loadOrders(); openOrder(open.dataset.todayOrder); }
+    });
     replaceViews();
     document.getElementById('ordersRefresh')?.addEventListener('click',()=>loadOrders());
     document.getElementById('refreshBtn')?.addEventListener('click',()=>{if(state?.view!=='pedidos')return;loadOrders();const open=new URL(location.href).searchParams.get('order');if(open)openOrder(open)});
@@ -242,8 +277,9 @@
     document.getElementById('ordersSearch')?.addEventListener('input',ev=>{ops.orderQ=ev.target.value;document.getElementById('ordersClear')?.classList.toggle('hidden',!ops.orderQ);clearTimeout(bind.searchTimer);bind.searchTimer=setTimeout(()=>loadOrders(),300)});
     document.getElementById('ordersClear')?.addEventListener('click',()=>{ops.orderQ='';const input=document.getElementById('ordersSearch');if(input){input.value='';input.focus()}document.getElementById('ordersClear')?.classList.add('hidden');loadOrders()});
     document.querySelectorAll('.order-filter').forEach(btn=>btn.addEventListener('click',()=>{ops.orderStatus=btn.dataset.orderStatus;document.querySelectorAll('.order-filter').forEach(x=>x.classList.toggle('active',x===btn));loadOrders()}));
-    document.querySelectorAll('.nav-control').forEach(btn=>btn.addEventListener('click',()=>{if(btn.dataset.view==='pedidos')loadOrders();if(btn.dataset.view==='promocoes')loadPromotions()}));
+    document.querySelectorAll('.nav-control').forEach(btn=>btn.addEventListener('click',()=>{if(btn.dataset.view==='inicio')loadToday();if(btn.dataset.view==='pedidos')loadOrders();if(btn.dataset.view==='promocoes')loadPromotions()}));
     document.addEventListener('click',ev=>{const tab=ev.target.closest?.('[data-tab="promocoes"]');if(tab)setTimeout(()=>renderItemPromotions(state?.selectedId),0)});
+    document.querySelectorAll('[data-go="pedidos"]').forEach(btn=>btn.addEventListener('click',()=>loadOrders()));
     const originalRefresh=window.refreshAll; // lexical refreshAll may not be on window; navigation listeners cover normal use.
     const currentView=new URL(location.href).searchParams.get('view');if(currentView==='pedidos')loadOrders();if(currentView==='promocoes')loadPromotions();
   }
