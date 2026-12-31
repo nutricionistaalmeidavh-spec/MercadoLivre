@@ -82,8 +82,19 @@ async function loadAutomationRuns(env, sellerId) {
   return map;
 }
 
+function normalizeLicense(row) {
+  return row ? { state: String(row.state || ""), reason: row.reason == null ? null : String(row.reason), product: String(row.product || ""), updated_at: Number(row.updated_at || 0) } : null;
+}
+
+/** Só os pedidos da página: a entrega da licença é o que diz se a venda foi atendida. */
+async function loadLicenses(env, orderIds) {
+  if (!orderIds.length) return new Map();
+  const result = await env.DB.prepare(`SELECT order_id, state, reason, product, updated_at FROM license_requests WHERE order_id IN (${orderIds.map(() => "?").join(",")})`).bind(...orderIds).all();
+  return new Map((result.results || []).map((row) => [String(row.order_id), normalizeLicense(row)]));
+}
+
 async function loadOrderAudit(env, orderId) {
-  const [run, attempts] = await Promise.all([
+  const [run, attempts, licenses] = await Promise.all([
     env.DB.prepare(
       `SELECT idempotency_key, state, reason, message_id, created_at, updated_at
          FROM automation_runs
@@ -97,9 +108,11 @@ async function loadOrderAudit(env, orderId) {
         WHERE order_id = ?
         ORDER BY created_at DESC
         LIMIT 25`
-    ).bind(String(orderId)).all()
+    ).bind(String(orderId)).all(),
+    loadLicenses(env, [String(orderId)])
   ]);
   return {
+    license: licenses.get(String(orderId)) || null,
     automation: run ? {
       state: String(run.state || ""),
       reason: run.reason == null ? null : String(run.reason),
@@ -141,9 +154,12 @@ export async function handleOrdersApi(env, request, sellerId) {
   const response = await mlRequest(`/orders/search?${query}`, token.access_token);
   if (!response.ok) return { error: "Não foi possível listar os pedidos.", status: response.status || 502, details: response.data };
   const runs = await loadAutomationRuns(env, sellerId);
-  const orders = (Array.isArray(response.data?.results) ? response.data.results : []).map(normalizeOrder).map((order) => ({
+  const found = (Array.isArray(response.data?.results) ? response.data.results : []).map(normalizeOrder);
+  const licenses = await loadLicenses(env, found.map((order) => order.id).filter(Boolean));
+  const orders = found.map((order) => ({
     ...order,
-    automation: runs.get(order.id) || null
+    automation: runs.get(order.id) || null,
+    license: licenses.get(order.id) || null
   }));
 
   return {
