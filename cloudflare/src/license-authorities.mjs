@@ -1,6 +1,7 @@
 // Quem emite a licença de cada sistema. O painel da Obra fica no Worker ligado por OBRA_LICENSING;
 // os demais ficam na Central de Licenças, em outra conta Cloudflare.
 const CENTRAL_RELEASES_URL = "https://pdv-artisys.sistema-artisys.workers.dev/v1/agent/releases";
+const CENTRAL_LICENSES_URL = "https://pdv-artisys.sistema-artisys.workers.dev/v1/agent/licenses";
 const OBRA_MODULES = ["finance", "rh", "contracts", "rdo", "obra360", "dre", "procurement", "measurements", "documents", "universidade", "ai"];
 
 export const LICENSE_PRODUCTS = Object.freeze({
@@ -38,20 +39,38 @@ async function sign(jwk, content) {
   return btoa(String.fromCharCode(...signature)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+async function postSigned(url, jwk, body) {
+  const timestamp = String(Date.now());
+  return fetch(url, {
+    method: "POST",
+    redirect: "manual",
+    headers: { "content-type": "application/json", "x-artisys-timestamp": timestamp, "x-artisys-signature": await sign(jwk, `${timestamp}.${body}`) },
+    body,
+    signal: AbortSignal.timeout(20_000)
+  });
+}
+
+/** Licenças dos sistemas desktop, só leitura. A Central valida os filtros; aqui só passam os campos conhecidos. */
+export async function listCentralLicenses(env, { q = "", product = "", status = "all", limit = 30, offset = 0 } = {}) {
+  let jwk;
+  try { jwk = JSON.parse(env.LICENSE_AGENT_SIGNING_JWK || ""); } catch { return { error: "Chave da Central não configurada.", status: 503 }; }
+  let response;
+  try {
+    response = await postSigned(CENTRAL_LICENSES_URL, jwk, JSON.stringify({ action: "licenses.list", q: String(q).slice(0, 120), product: String(product), status: String(status), limit: Number(limit), offset: Number(offset) }));
+  } catch { return { error: "A Central de Licenças não respondeu. Tente de novo em instantes.", status: 502 }; }
+  const data = await response.json().catch(() => null);
+  if (response.status === 400) return { error: "Filtro inválido.", status: 400 };
+  if (!response.ok || !Array.isArray(data?.licenses)) return { error: "A Central de Licenças está indisponível.", status: 502 };
+  return data;
+}
+
 async function releaseAtCentral(env, { orderId, source = "ml", product, email, expiresOn }) {
   let jwk;
   try { jwk = JSON.parse(env.LICENSE_AGENT_SIGNING_JWK || ""); } catch { return attention("SIGNING_KEY_MISSING"); }
   const body = JSON.stringify({ orderRef: `${source}-${orderId}`, product, email, ...(expiresOn ? { expiresOn } : { lifetime: true }) });
-  const timestamp = String(Date.now());
   let response;
   try {
-    response = await fetch(CENTRAL_RELEASES_URL, {
-      method: "POST",
-      redirect: "manual",
-      headers: { "content-type": "application/json", "x-artisys-timestamp": timestamp, "x-artisys-signature": await sign(jwk, `${timestamp}.${body}`) },
-      body,
-      signal: AbortSignal.timeout(20_000)
-    });
+    response = await postSigned(CENTRAL_RELEASES_URL, jwk, body);
   } catch { return retry("CENTRAL_UNREACHABLE"); }
   const result = await response.json().catch(() => ({}));
   if (response.status === 409 && result.error === "active_license_exists") return attention("LICENSE_ALREADY_ACTIVE");

@@ -11,6 +11,7 @@ import { runListingReviews } from "./listing-reviews.mjs";
 import { runListingUpdates } from "./listing-updates.mjs";
 import { runListingClips } from "./listing-clips.mjs";
 import { handleOrdersApi } from "./orders.mjs";
+import { handleTodayApi } from "./today.mjs";
 import { handlePromotionsApi } from "./promotions.mjs";
 import { handleOperationsApi } from "./operations.mjs";
 
@@ -165,6 +166,13 @@ async function handleOrders(request, env) {
   const result = await handleOrdersApi(env, request, sellerId);
   if (result?.error) return json({ error: result.error, details: result.details }, result.status || 400);
   return json(result);
+}
+
+async function handleToday(request, env) {
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+  const result = await handleTodayApi(env, request, await resolveSellerId(env));
+  return result?.error ? json({ error: result.error }, result.status || 400) : json(result);
 }
 
 async function handlePromotions(request, env) {
@@ -323,6 +331,7 @@ export default {
       if (url.pathname === "/api/oauth") return await handleOAuth(request, env);
       if (url.pathname === "/api/ml") return await handleMl(request, env);
       if (url.pathname === "/api/message-rules") return await handleMessageRules(request, env);
+      if (url.pathname === "/api/today") return await handleToday(request, env);
       if (url.pathname === "/api/orders") return await handleOrders(request, env);
       if (url.pathname === "/api/promotions") return await handlePromotions(request, env);
       if (url.pathname === "/api/operations") return await handleOperations(request, env);

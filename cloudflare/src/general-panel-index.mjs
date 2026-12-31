@@ -2,6 +2,7 @@ import baseWorker from "./site-catalog-index.mjs";
 import { decryptJson } from "./crypto.mjs";
 import { listSellers } from './repository.mjs';
 import { syncCommerceOrder } from './commerce-bridge.mjs';
+import { listCentralLicenses } from "./license-authorities.mjs";
 import { handleSiteSales } from "./site-sales.mjs";
 import { handleLicenseCenterApi, proxyLicenseCenterRead, proxyLicenseCenterWrite, serveLicenseCenterPage } from "./license-center.mjs";
 
@@ -93,6 +94,12 @@ async function handleLicenseCenter(request, env) {
   const denied = await requireAdmin(request, env);
   if (denied) return denied;
   const url=new URL(request.url);
+  // POST para o e-mail buscado não ficar no endereço nem nos registros de acesso.
+  if(url.pathname==="/api/license-center/desktop"){
+    if(request.method!=="POST")return json({error:"method_not_allowed"},405);
+    const result=await listCentralLicenses(env,await request.json().catch(()=>({}))||{});
+    return result.error?json({message:result.error},result.status):json(result);
+  }
   if(url.pathname==="/api/license-center")return handleLicenseCenterApi(request, env);
   const readTarget=licenseCenterReadTarget(url.pathname,request.method,url.search);
   if(readTarget)return proxyLicenseCenterRead(request,env,readTarget);
