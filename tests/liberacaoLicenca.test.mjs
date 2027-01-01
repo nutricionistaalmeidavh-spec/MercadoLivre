@@ -94,6 +94,7 @@ test("os dois anúncios da Obra liberam prazos diferentes", async (t) => {
   const fourYears = await sale(t, { product: "OBRA", period: "48m" });
   await fourYears.buyer(BUYER);
   assert.equal(fourYears.obra[0].body.expiresAt, expiryDate("48m")); assert.equal(fourYears.obra[0].body.lifetime, undefined);
+  assert.deepEqual(fourYears.obra[0].body.channels, ["desktop"]); assert.equal(fourYears.obra[0].body.webAccess, undefined);
   assert.equal(fourYears.obra[0].secret, "segredo-de-teste");
   assert.equal(fourYears.central.length, 0);
   const yearly = await sale(t, { product: "OBRA", period: "12m" });
