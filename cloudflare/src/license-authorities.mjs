@@ -119,7 +119,7 @@ async function releaseAtObra(env, { orderId, source = "ml", email, expiresOn, bu
         maxProjects: 5,
         maxDevices: 2,
         modules: OBRA_MODULES,
-        channels: ["desktop", "mobile"]
+        channels: ["desktop"] // web e celular são contratados à parte e ligados no painel do Obra
       })
     }));
   } catch { return attention("OBRA_NOT_CONFIRMED"); }

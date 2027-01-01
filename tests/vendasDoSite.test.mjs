@@ -31,6 +31,7 @@ test("Obra na Mão vendida no site sai com 1 ano e identificada como venda do si
   assert.equal(result.body.released, true);
   assert.equal(s.obra[0].name, "Ana (Site 0eb763e1)");
   assert.equal(s.obra[0].lifetime, undefined);
+  assert.deepEqual(s.obra[0].channels, ["desktop"]);
   const days = (Date.parse(s.obra[0].expiresAt) - Date.now()) / 86400000;
   assert.ok(days > 363 && days < 367, String(days));
 });
